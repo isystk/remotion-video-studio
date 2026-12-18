@@ -1,4 +1,4 @@
-# video-studio プロジェクト情報
+# remotion-video-studio プロジェクト情報
 
 台本からショート動画のレンダリングまでを、JSON 設定で進める動画制作パイプライン（縦型 1080×1920、30fps）。
 利用者向けの説明は [README.md](README.md)、設定の詳細は [docs/video-config.md](docs/video-config.md)、制作手順は [docs/動画制作手順書.md](docs/動画制作手順書.md)。
