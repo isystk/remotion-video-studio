@@ -1,4 +1,4 @@
-# video-studio
+# remotion-video-studio
 
 JSON の設定ファイルと Docker だけで、縦型ショート動画（1080×1920 / 30fps）を作る動画制作パイプラインです。
 映像の合成に [Remotion](https://www.remotion.dev/)、ナレーションの生成に [VOICEVOX](https://voicevox.hiroshiba.jp/) を使います。
@@ -21,8 +21,8 @@ JSON の設定ファイルと Docker だけで、縦型ショート動画（1080
 ## クイックスタート
 
 ```bash
-git clone https://github.com/isystk/video-studio.git
-cd video-studio
+git clone https://github.com/isystk/remotion-video-studio.git
+cd remotion-video-studio
 
 # コンテナをビルドして起動します（初回はイメージの取得とビルドに数分かかります）
 make up
