@@ -7,7 +7,7 @@ JSON の設定ファイルと Docker だけで、縦型ショート動画（1080
 ## 特長
 
 - **JSON 駆動**: `video.config.json` を書くだけで動画になります。Remotion のコードは変更不要です。
-- **Docker だけで動作**: Node.js・ffmpeg・jq・日本語フォントはコンテナに入っています。ホストへのインストールは不要です。
+- **Docker だけで動作**: 動画の制作に使う Node.js・ffmpeg・jq・日本語フォントはコンテナに入っています。
 - **素材なしで試せる**: BGM・映像クリップ・ロゴなしで描画できるサンプルを同梱しています。
 - **ショート動画向けの部品**: 字幕、エンドカード、広告尺向けの常時表示テロップ、BGM、複数の音声トラック、動画・静止画レイヤー（静止画はゆっくりズーム）。
 - **`Infographic` コンポジション**: 見出し・手順・比較・リスト・価格ボード・ニュースカードなどを静止画（PNG）として出力できます。
@@ -17,11 +17,13 @@ JSON の設定ファイルと Docker だけで、縦型ショート動画（1080
 - Docker（Docker Compose v2）
 - make
 - ディスクの空き容量（目安 10GB 以上。VOICEVOX のイメージが約 4.7GB、Remotion 用のイメージが約 2.5GB です）
+- Node.js 22 以上（テンプレートを展開するときの `npx` で使います）
 
 ## クイックスタート
 
 ```bash
-git clone https://github.com/isystk/remotion-video-studio.git
+# テンプレートを展開します（展開先は、空か未作成のフォルダを指定します）
+npx -y @isystk/remotion-video-studio@1.1.0 init remotion-video-studio
 cd remotion-video-studio
 
 # コンテナをビルドして起動します（初回はイメージの取得とビルドに数分かかります）
@@ -39,6 +41,8 @@ make studio
 ```
 
 使い終わったら `make down` でコンテナを停止します。
+
+展開したフォルダは Git リポジトリではないため、`git pull` では更新できません。新しい版を使うときは別のフォルダに展開し、`works/`・`output/`・`assets/`・`docker/.env` を移します。
 
 ## 自分の動画を作る
 
