@@ -1,7 +1,7 @@
 {
   "name": "@isystk/remotion-video-studio",
-  "version": "1.1.0",
-  "description": "JSON の設定ファイルと Docker で縦型ショート動画を作るテンプレート（Remotion + VOICEVOX）",
+  "version": "2.0.0",
+  "description": "JSON の設定ファイルと Docker で縦型・横型・正方形の動画を作るテンプレート（Remotion + VOICEVOX）",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -17,6 +17,7 @@
   "files": [
     "bin/",
     "AGENTS.md",
+    "CHANGELOG.md",
     "CLAUDE.md",
     "GEMINI.md",
     "Makefile",
@@ -27,19 +28,21 @@
     "docker/scripts/",
     "docs/",
     "examples/",
+    "scenes/.gitkeep",
     "remotion/package.json",
     "remotion/package-lock.json",
     "remotion/remotion.config.ts",
     "remotion/tsconfig.json",
     "remotion/public/.gitkeep",
     "remotion/src/",
-    "!remotion/src/registry.json"
+    "!remotion/src/registry.json",
+    "!remotion/src/scenes"
   ],
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "test": "node --test test/init.test.mjs",
+    "test": "node --test test/*.test.mjs",
     "prepublishOnly": "npm test"
   }
 }

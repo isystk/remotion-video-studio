@@ -1,0 +1,32 @@
+{
+  "id": "CustomScene",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 6,
+  "layers": [
+    {
+      "type": "scene",
+      "name": "BarChart",
+      "startSec": 0,
+      "endSec": 6,
+      "props": {
+        "title": "独自シーンの例",
+        "bars": [
+          {
+            "label": "A",
+            "value": 30
+          },
+          {
+            "label": "B",
+            "value": 55
+          },
+          {
+            "label": "C",
+            "value": 90
+          }
+        ]
+      }
+    }
+  ]
+}

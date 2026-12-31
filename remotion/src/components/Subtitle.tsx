@@ -1,5 +1,6 @@
 import React from "react";
 import { interpolate, useCurrentFrame } from "remotion";
+import { useCanvas } from "./Canvas";
 
 type SubtitleLine = {
   startFrame: number;
@@ -13,6 +14,7 @@ type Props = {
 
 const Subtitle: React.FC<Props> = ({ lines }) => {
   const frame = useCurrentFrame();
+  const { portrait } = useCanvas();
 
   const current = lines.find(
     (line) => frame >= line.startFrame && frame < line.endFrame
@@ -31,7 +33,8 @@ const Subtitle: React.FC<Props> = ({ lines }) => {
     <div
       style={{
         position: "absolute",
-        top: "38%",
+        // 縦型は中央より少し上、横型と正方形は下側に置く
+        ...(portrait ? { top: "38%" } : { bottom: 90 }),
         left: 0,
         right: 0,
         display: "flex",

@@ -1,0 +1,26 @@
+{
+  "id": "Landscape",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 8,
+  "persistentDisclaimer": "※ これはサンプル動画です",
+  "subtitles": [
+    {
+      "startSec": 0,
+      "endSec": 3,
+      "text": "remotion-video-studio へようこそ"
+    },
+    {
+      "startSec": 3,
+      "endSec": 6,
+      "text": "横型の動画も\n同じ書き方で作れます"
+    }
+  ],
+  "endcard": {
+    "startSec": 6,
+    "mainText": "サンプル動画",
+    "ctaText": "↓ 詳細は概要欄へ",
+    "disclaimerText": "これはサンプルです"
+  }
+}

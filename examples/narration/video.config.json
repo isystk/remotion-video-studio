@@ -1,0 +1,24 @@
+{
+  "id": "Narration",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "durationSec": 8,
+  "endcard": {
+    "startSec": 6,
+    "mainText": "ご視聴ありがとう\nございました"
+  },
+  "narration": {
+    "speaker": 3,
+    "lines": [
+      {
+        "text": "このサンプルは、台本から音声を作ります。",
+        "subtitle": "台本から\n音声を作ります"
+      },
+      {
+        "text": "字幕と表示する秒数も、自動で決まります。",
+        "subtitle": "秒数も\n自動で決まります"
+      }
+    ]
+  }
+}

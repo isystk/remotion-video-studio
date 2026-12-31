@@ -1,6 +1,8 @@
 import React from "react";
-import { AbsoluteFill, Audio, Img, Sequence, Video, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Html5Audio, Html5Video, Img, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { Canvas, useCanvas } from "../components/Canvas";
 import { Subtitle } from "../components/Subtitle";
+import { scenes } from "../scenes";
 import type { VideoConfig, VideoLayer } from "../types/VideoConfig";
 
 const KenBurnsImg: React.FC<{ src: string; durationInFrames: number }> = ({ src, durationInFrames }) => {
@@ -13,6 +15,8 @@ const KenBurnsImg: React.FC<{ src: string; durationInFrames: number }> = ({ src,
 
 const DynamicVideo: React.FC<VideoConfig> = (config) => {
   const { fps } = useVideoConfig();
+  // 下からの余白は、画面の高さに比例させる
+  const bottom = useCanvas().height / 1920;
   const sec = (s: number) => Math.round(s * fps);
 
   const renderLayer = (layer: VideoLayer, i: number) => {
@@ -22,7 +26,7 @@ const DynamicVideo: React.FC<VideoConfig> = (config) => {
     if (layer.type === "video") {
       return (
         <Sequence key={i} from={from} durationInFrames={duration}>
-          <Video
+          <Html5Video
             src={staticFile(layer.path)}
             volume={layer.volume ?? 0}
             loop={layer.loop ?? false}
@@ -37,6 +41,20 @@ const DynamicVideo: React.FC<VideoConfig> = (config) => {
       );
     }
 
+    if (layer.type === "scene") {
+      const Scene = scenes[layer.name];
+      if (!Scene) {
+        throw new Error(`独自シーン "${layer.name}" がありません。make copy-assets を実行し直してください`);
+      }
+      return (
+        <Sequence key={i} from={from} durationInFrames={duration}>
+          <AbsoluteFill style={{ opacity: layer.opacity ?? 1 }}>
+            <Scene {...layer.props} />
+          </AbsoluteFill>
+        </Sequence>
+      );
+    }
+
     return (
       <Sequence key={i} from={from} durationInFrames={duration}>
         <AbsoluteFill style={{ pointerEvents: "none", opacity: layer.opacity ?? 1 }}>
@@ -46,13 +64,14 @@ const DynamicVideo: React.FC<VideoConfig> = (config) => {
     );
   };
 
-  const subtitleLines = config.subtitles.map((s) => ({
+  const subtitleLines = (config.subtitles ?? []).map((s) => ({
     startFrame: sec(s.startSec),
     endFrame: sec(s.endSec),
     text: s.text,
   }));
 
-  const endcardFrom = sec(config.endcard.startSec);
+  const endcard = config.endcard;
+  const endcardFrom = sec(endcard?.startSec ?? config.durationSec);
   const endcardDuration = sec(config.durationSec) - endcardFrom;
 
   const persistentDisclaimerDuration = config.persistentDisclaimer ? endcardFrom : 0;
@@ -60,113 +79,117 @@ const DynamicVideo: React.FC<VideoConfig> = (config) => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
-      {config.bgm && <Audio src={staticFile(config.bgm.path)} volume={config.bgm.volume} loop />}
+      {config.bgm && <Html5Audio src={staticFile(config.bgm.path)} volume={config.bgm.volume} loop />}
 
-      {config.layers.map(renderLayer)}
+      {config.layers?.map(renderLayer)}
 
-      {config.audioTracks.map((track, i) => (
+      {config.audioTracks?.map((track, i) => (
         <Sequence key={i} from={sec(track.startSec)}>
-          <Audio src={staticFile(track.path)} volume={track.volume ?? 1} />
+          <Html5Audio src={staticFile(track.path)} volume={track.volume ?? 1} />
         </Sequence>
       ))}
 
-      {logoMini?.ranges.map((range, i) => (
-        <Sequence
-          key={i}
-          from={sec(range.startSec)}
-          durationInFrames={sec(range.endSec) - sec(range.startSec)}
-        >
-          <AbsoluteFill style={{ pointerEvents: "none" }}>
-            <Img
-              src={staticFile(logoMini.path)}
-              style={{ position: "absolute", bottom: 20, right: 20, width: 140 }}
-            />
-          </AbsoluteFill>
-        </Sequence>
-      ))}
-
-      <Subtitle lines={subtitleLines} />
-
-      {persistentDisclaimerDuration > 0 && (
-        <Sequence from={0} durationInFrames={persistentDisclaimerDuration}>
-          <AbsoluteFill
-            style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 40 }}
+      <Canvas>
+        {logoMini?.ranges.map((range, i) => (
+          <Sequence
+            key={i}
+            from={sec(range.startSec)}
+            durationInFrames={sec(range.endSec) - sec(range.startSec)}
           >
-            <span
+            <AbsoluteFill style={{ pointerEvents: "none" }}>
+              <Img
+                src={staticFile(logoMini.path)}
+                style={{ position: "absolute", bottom: 20, right: 20, width: 140 }}
+              />
+            </AbsoluteFill>
+          </Sequence>
+        ))}
+
+        <Subtitle lines={subtitleLines} />
+
+        {persistentDisclaimerDuration > 0 && (
+          <Sequence from={0} durationInFrames={persistentDisclaimerDuration}>
+            <AbsoluteFill
+              style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 40 * bottom }}
+            >
+              <span
+                style={{
+                  color: "#ddd",
+                  fontSize: 26,
+                  fontFamily: '"Noto Sans CJK JP", sans-serif',
+                  textAlign: "center",
+                  textShadow: "0 1px 6px rgba(0,0,0,0.9)",
+                }}
+              >
+                {config.persistentDisclaimer}
+              </span>
+            </AbsoluteFill>
+          </Sequence>
+        )}
+
+        {endcard && (
+          <Sequence from={endcardFrom} durationInFrames={endcardDuration}>
+            <AbsoluteFill
               style={{
-                color: "#ddd",
-                fontSize: 26,
-                fontFamily: '"Noto Sans CJK JP", sans-serif',
-                textAlign: "center",
-                textShadow: "0 1px 6px rgba(0,0,0,0.9)",
+                alignItems: "center",
+                justifyContent: "center",
+                flexDirection: "column",
+                gap: 56,
               }}
             >
-              {config.persistentDisclaimer}
-            </span>
-          </AbsoluteFill>
-        </Sequence>
-      )}
-
-      <Sequence from={endcardFrom} durationInFrames={endcardDuration}>
-        <AbsoluteFill
-          style={{
-            alignItems: "center",
-            justifyContent: "center",
-            flexDirection: "column",
-            gap: 56,
-          }}
-        >
-          <span
-            style={{
-              color: "#fff",
-              fontSize: 80,
-              fontFamily: '"Noto Sans CJK JP", sans-serif',
-              fontWeight: "bold",
-              textAlign: "center",
-              textShadow: "0 2px 12px rgba(0,0,0,0.9)",
-              lineHeight: 1.5,
-              whiteSpace: "pre-wrap",
-            }}
-          >
-            {config.endcard.mainText}
-          </span>
-          <span
-            style={{
-              color: "#FFD700",
-              fontSize: 44,
-              fontFamily: '"Noto Sans CJK JP", sans-serif',
-              fontWeight: "bold",
-              textAlign: "center",
-              textShadow: "0 2px 8px rgba(0,0,0,0.9)",
-            }}
-          >
-            {config.endcard.ctaText}
-          </span>
-        </AbsoluteFill>
-        <AbsoluteFill
-          style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 260 }}
-        >
-          <span
-            style={{
-              color: "#aaa",
-              fontSize: 30,
-              fontFamily: '"Noto Sans CJK JP", sans-serif',
-              textAlign: "center",
-              whiteSpace: "pre-wrap",
-              padding: "0 50px",
-            }}
-          >
-            {config.endcard.disclaimerText}
-          </span>
-        </AbsoluteFill>
-        {config.endcard.logoPath && (
-          <AbsoluteFill
-            style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 80 }}
-          >
-            <Img src={staticFile(config.endcard.logoPath)} style={{ width: 300 }} />
-          </AbsoluteFill>
+              <span
+                style={{
+                  color: "#fff",
+                  fontSize: 80,
+                  fontFamily: '"Noto Sans CJK JP", sans-serif',
+                  fontWeight: "bold",
+                  textAlign: "center",
+                  textShadow: "0 2px 12px rgba(0,0,0,0.9)",
+                  lineHeight: 1.5,
+                  whiteSpace: "pre-wrap",
+                }}
+              >
+                {endcard.mainText}
+              </span>
+              <span
+                style={{
+                  color: "#FFD700",
+                  fontSize: 44,
+                  fontFamily: '"Noto Sans CJK JP", sans-serif',
+                  fontWeight: "bold",
+                  textAlign: "center",
+                  textShadow: "0 2px 8px rgba(0,0,0,0.9)",
+                }}
+              >
+                {endcard.ctaText}
+              </span>
+            </AbsoluteFill>
+            <AbsoluteFill
+              style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 260 * bottom }}
+            >
+              <span
+                style={{
+                  color: "#aaa",
+                  fontSize: 30,
+                  fontFamily: '"Noto Sans CJK JP", sans-serif',
+                  textAlign: "center",
+                  whiteSpace: "pre-wrap",
+                  padding: "0 50px",
+                }}
+              >
+                {endcard.disclaimerText}
+              </span>
+            </AbsoluteFill>
+            {endcard.logoPath && (
+              <AbsoluteFill
+                style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 80 * bottom }}
+              >
+                <Img src={staticFile(endcard.logoPath)} style={{ width: 300 }} />
+              </AbsoluteFill>
+            )}
+          </Sequence>
         )}
-      </Sequence>
+      </Canvas>
     </AbsoluteFill>
   );
 };
