@@ -16,7 +16,10 @@ const calculateMetadata = ({ props }: { props: VideoConfig }) => ({
 
 export const Root: React.FC = () => (
   <>
-    <Composition id="Infographic" component={Infographic} durationInFrames={1} fps={30} width={1080} height={1920} defaultProps={{ template: 'hook' as const }} />
+    <Composition
+      id="Infographic" component={Infographic} durationInFrames={1} fps={30} width={1080} height={1920} defaultProps={{ template: 'hook' as const }}
+      calculateMetadata={({ props }) => ({ width: props.width ?? 1080, height: props.height ?? 1920 })}
+    />
     {configs.map(config => (
       <Composition
         key={config.id}

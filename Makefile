@@ -6,6 +6,10 @@ DOCKER_HOME   := $(BASE_DIR)/docker
 COMPOSE_FILE  := $(DOCKER_HOME)/docker-compose.yml
 DOCKER_CMD    := docker compose -f $(COMPOSE_FILE)
 EXEC          := $(DOCKER_CMD) exec remotion
+# ホスト側にファイルを書くコマンドは、実行者の権限で動かす
+EXEC_USER     := $(DOCKER_CMD) exec --user $(shell id -u):$(shell id -g) remotion
+# 同じ PC の別の場所に展開してもコンテナが混ざらないよう、プロジェクト名はフォルダ名から決める
+export COMPOSE_PROJECT_NAME ?= $(or $(shell basename "$(CURDIR)" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-' | sed 's/^[_-]*//'),remotion-video-studio)
 C_BASE        := /workspace
 C_REMOTION    := $(C_BASE)/remotion
 C_SCRIPTS     := $(C_BASE)/docker/scripts
@@ -15,6 +19,8 @@ OUT         ?= $(BASE_DIR)/output/out.mp4
 WORK        ?=
 TEXT        ?= テキストを指定してください
 SPEAKER     ?= 1
+SEC         ?=
+PROPS       ?=
 
 C_OUT = $(patsubst $(BASE_DIR)/%,$(C_BASE)/%,$(abspath $(OUT)))
 
@@ -34,7 +40,6 @@ init: ## イメージ・ボリュームを初期化します（コンテナ・�
 .PHONY: up
 up: ## コンテナを起動します（remotionはnpm install自動実行）。
 	@for d in works output; do [ -e "$(BASE_DIR)/$$d" ] || [ -L "$(BASE_DIR)/$$d" ] || mkdir -p "$(BASE_DIR)/$$d"; done
-	docker network inspect docker_default >/dev/null 2>&1 || docker network create docker_default
 	$(DOCKER_CMD) up -d --wait
 
 .PHONY: down
@@ -61,6 +66,11 @@ voicevox-gen: ## 音声を生成します。 (TEXT="..." OUT=path/to/output.wav 
 	@$(EXEC) bash -c 'mkdir -p "$(dir $(C_OUT))" && curl -s -X POST "http://voicevox:50021/audio_query?speaker=$(SPEAKER)" --get --data-urlencode "text=$(TEXT)" | curl -s -X POST "http://voicevox:50021/synthesis?speaker=$(SPEAKER)" -H "Content-Type: application/json" -d @- -o "$(C_OUT)"'
 	@echo "Generated: $(OUT)"
 
+.PHONY: narrate
+narrate: ## video.config.json の narration から音声と表示秒数を作ります。 (WORK=works/... SPEAKER=1)
+	@[ -n "$(WORK)" ] || { echo "エラー: WORK を指定してください（例: WORK=works/2026-05-14_タイトル）"; exit 1; }
+	@$(EXEC_USER) env SPEAKER="$(SPEAKER)" node $(C_SCRIPTS)/narrate.mjs "$(C_BASE)/$(WORK)"
+
 .PHONY: voicevox-speakers
 voicevox-speakers: ## 利用可能な話者一覧を表示します。
 	@$(EXEC) bash -c 'curl -s http://voicevox:50021/speakers | jq .'
@@ -82,7 +92,7 @@ install: ## Remotionの依存パッケージを再インストールします。
 
 .PHONY: ensure-registry
 ensure-registry:
-	@[ -f "$(BASE_DIR)/remotion/src/registry.json" ] || $(MAKE) generate-registry
+	@[ -f "$(BASE_DIR)/remotion/src/registry.json" ] && [ -f "$(BASE_DIR)/remotion/src/scenes/index.ts" ] || $(MAKE) generate-registry
 
 .PHONY: studio
 studio: ensure-registry ## Remotion Studioを起動します。
@@ -91,6 +101,18 @@ studio: ensure-registry ## Remotion Studioを起動します。
 .PHONY: render
 render: ensure-registry ## 動画をレンダリングします。 (COMP=Sample OUT=output/out.mp4)
 	$(EXEC) bash -c 'cd $(C_REMOTION) && npx remotion render src/index.ts $(COMP) $(C_OUT)'
+
+.PHONY: still
+still: ## 作業フォルダの 1 場面を PNG にします。 (WORK=works/... SEC=0)
+	@[ -n "$(WORK)" ] || { echo "エラー: WORK を指定してください"; exit 1; }
+	@$(MAKE) copy-assets WORK=$(WORK)
+	$(EXEC) bash $(C_SCRIPTS)/render-work.sh "$(WORK)" "$(or $(SEC),0)"
+
+.PHONY: infographic
+infographic: ## 図解の PNG を作ります。 (PROPS=works/card.json OUT=output/infographic.png)
+	@[ -n "$(PROPS)" ] || { echo "エラー: PROPS を指定してください"; exit 1; }
+	@$(MAKE) ensure-registry
+	$(EXEC) bash -c 'cd $(C_REMOTION) && npx remotion still src/index.ts Infographic "$(if $(filter file,$(origin OUT)),$(C_BASE)/output/infographic.png,$(C_OUT))" --props="$(C_BASE)/$(PROPS)"'
 
 .PHONY: render-work
 render-work: ## JSON設定で動画をレンダリングします。 (WORK=works/YYYY-MM-DD_タイトル)

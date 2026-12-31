@@ -1,7 +1,5 @@
-networks:
-  default:
-    external: true
-    name: docker_default
+# Makefile を使う場合は、展開先のフォルダ名がプロジェクト名になります（COMPOSE_PROJECT_NAME）
+name: remotion-video-studio
 
 volumes:
   remotion_nm:
@@ -9,8 +7,6 @@ volumes:
 services:
   voicevox:
     image: voicevox/voicevox_engine:cpu-ubuntu20.04-latest
-    ports:
-      - "50021:50021"
     restart: unless-stopped
 
   remotion:
@@ -27,7 +23,7 @@ services:
         source: "${OUTPUT_REAL_PATH:-../output}"
         target: /workspace/output
     ports:
-      - "3000:3000"
+      - "${STUDIO_PORT:-3000}:3000"
     working_dir: /workspace
     command: >
       bash -c "cd /workspace/remotion && npm install && touch /tmp/.ready && sleep infinity"

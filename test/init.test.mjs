@@ -39,7 +39,10 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 test('展開先は Git 管理のテンプレートと同じ内容になる', () => {
   const result = cli('init', 'studio');
   assert.equal(result.status, 0, result.stderr);
-  const expected = execFileSync('git', ['-c', 'core.quotePath=false', 'ls-files'], { cwd: root, encoding: 'utf8' })
+  const expected = execFileSync('git', ['-c', 'core.quotePath=false', 'ls-files', '--cached', '--others', '--exclude-standard'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
     .split('\n')
     .filter((f) => f && !PACKAGING.test(f))
     .sort();

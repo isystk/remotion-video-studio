@@ -12,6 +12,7 @@ const USAGE = `使い方:
   remotion-video-studio --version`;
 
 const ENTRIES = [
+  'CHANGELOG.md',
   'CLAUDE.md',
   'LICENSE',
   'Makefile',
@@ -21,6 +22,7 @@ const ENTRIES = [
   'docs',
   'examples',
   'remotion',
+  'scenes',
 ];
 
 function fail(message) {
