@@ -13,6 +13,7 @@ assets/images/*
 remotion/node_modules/
 remotion/dist/
 remotion/src/registry.json
+remotion/src/scenes/
 node_modules/
 
 # ローカル設定・エディタ

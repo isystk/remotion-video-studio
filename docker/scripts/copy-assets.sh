@@ -3,6 +3,7 @@ set -eu -o pipefail
 
 WORK="${1:-}"
 C_BASE="/workspace"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 C_REMOTION="$C_BASE/remotion"
 C_WORKS="$C_BASE/works"
 C_ASSETS="$C_BASE/assets"
@@ -21,6 +22,10 @@ fi
 
 echo "コピー元 (works): $LATEST"
 
+# 素材の置き忘れや書き間違いは、コピーの前に止める
+node "$SCRIPT_DIR/validate-config.mjs" "$C_BASE" "$LATEST"
+node "$SCRIPT_DIR/generate-scenes.mjs" "$C_BASE" "$LATEST"
+
 rm -rf "$C_REMOTION/public/current"
 mkdir -p "$C_REMOTION/public/current/audio" \
          "$C_REMOTION/public/current/assets" \
@@ -31,15 +36,15 @@ mkdir -p "$C_REMOTION/public/current/audio" \
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   cp "$LATEST/audio/$(basename "$path")" "$C_REMOTION/public/current/audio/" 2>/dev/null || true
-done < <(jq -r '.audioTracks[].path' "$LATEST/video.config.json")
+done < <(jq -r '.audioTracks[]?.path' "$LATEST/video.config.json")
 
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   cp "$LATEST/assets/$(basename "$path")" "$C_REMOTION/public/current/assets/" 2>/dev/null || true
-done < <(jq -r '.layers[].path' "$LATEST/video.config.json")
+done < <(jq -r '.layers[]?.path // empty, .endcard.logoPath // empty' "$LATEST/video.config.json")
 
-cp "$C_ASSETS/bgm/"*.mp3 "$C_REMOTION/public/current/bgm/" 2>/dev/null || true
-cp "$C_ASSETS/clips/"*.mp4 "$C_REMOTION/public/current/clips/" 2>/dev/null || true
+cp "$C_ASSETS/bgm/"* "$C_REMOTION/public/current/bgm/" 2>/dev/null || true
+cp "$C_ASSETS/clips/"* "$C_REMOTION/public/current/clips/" 2>/dev/null || true
 cp "$C_ASSETS/images/"* "$C_REMOTION/public/current/images/" 2>/dev/null || true
 
 find "$C_REMOTION/public/current" -name "*.mp4" | while read -r f; do

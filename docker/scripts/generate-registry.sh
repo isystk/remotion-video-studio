@@ -32,4 +32,9 @@ else
   fi
 fi
 
+# 独自シーンの一覧が無いとビルドできないので、無ければ作る
+if [ ! -f "$C_REMOTION/src/scenes/index.ts" ]; then
+  node "$SCRIPT_DIR/generate-scenes.mjs" "$PROJECT_ROOT" ${WORK:+"$WORK"}
+fi
+
 echo "registry.json 生成完了（$(jq length "$C_REMOTION/src/registry.json") 件）"

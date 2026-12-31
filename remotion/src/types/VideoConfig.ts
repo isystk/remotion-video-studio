@@ -14,6 +14,15 @@ type VideoLayer =
       startSec: number;
       endSec: number;
       opacity?: number;
+    }
+  | {
+      type: 'scene';
+      /** scenes/ に置いたコンポーネントのファイル名 */
+      name: string;
+      startSec: number;
+      endSec: number;
+      opacity?: number;
+      props?: Record<string, unknown>;
     };
 
 type AudioTrack = {
@@ -26,19 +35,28 @@ type SubtitleEntry = {
   startSec: number;
   endSec: number;
   text: string;
+  /** make narrate が作った字幕。作り直すと置き換わる */
+  auto?: boolean;
 };
 
 type EndcardConfig = {
   startSec: number;
-  mainText: string;
-  ctaText: string;
-  disclaimerText: string;
+  mainText?: string;
+  ctaText?: string;
+  disclaimerText?: string;
   logoPath?: string;
 };
 
 type LogoMiniConfig = {
   path: string;
   ranges: Array<{ startSec: number; endSec: number }>;
+};
+
+type NarrationConfig = {
+  speaker?: number;
+  startSec?: number;
+  gapSec?: number;
+  lines: Array<{ text: string; subtitle?: string; speaker?: number }>;
 };
 
 type VideoConfig = {
@@ -49,14 +67,15 @@ type VideoConfig = {
   durationSec: number;
   bgm?: {
     path: string;
-    volume: number;
+    volume?: number;
   };
-  layers: VideoLayer[];
-  audioTracks: AudioTrack[];
-  subtitles: SubtitleEntry[];
-  endcard: EndcardConfig;
+  layers?: VideoLayer[];
+  audioTracks?: AudioTrack[];
+  subtitles?: SubtitleEntry[];
+  endcard?: EndcardConfig;
   logoMini?: LogoMiniConfig;
   persistentDisclaimer?: string;
+  narration?: NarrationConfig;
 };
 
 export type {
@@ -66,4 +85,5 @@ export type {
   SubtitleEntry,
   EndcardConfig,
   LogoMiniConfig,
+  NarrationConfig,
 };

@@ -1,0 +1,92 @@
+{
+  "id": "Finance",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "durationSec": 9,
+  "layers": [
+    {
+      "type": "scene",
+      "name": "PriceBoard",
+      "startSec": 0,
+      "endSec": 3,
+      "props": {
+        "brand": "BRAND",
+        "title": "価格ボード",
+        "updatedAt": "2026-12-31 9:00",
+        "credit": "出典: example",
+        "rows": [
+          {
+            "symbol": "BTC",
+            "usd": "$100,000",
+            "change": 1.23,
+            "jpy": "15,000,000円"
+          },
+          {
+            "symbol": "ETH",
+            "usd": "$4,000",
+            "change": -2.5,
+            "jpy": "600,000円"
+          }
+        ],
+        "news": [
+          "ニュースの一つ目",
+          "ニュースの二つ目",
+          "ニュースの三つ目"
+        ]
+      }
+    },
+    {
+      "type": "scene",
+      "name": "PriceBoard",
+      "startSec": 3,
+      "endSec": 6,
+      "props": {
+        "brand": "BRAND",
+        "title": "価格ボード",
+        "updatedAt": "2026-12-31 9:00",
+        "credit": "出典: example",
+        "rows": [
+          {
+            "symbol": "BTC",
+            "usd": "$100,000",
+            "change": 1.23
+          },
+          {
+            "symbol": "ETH",
+            "usd": "$4,000",
+            "change": -2.5
+          },
+          {
+            "symbol": "XRP",
+            "usd": "$2.10",
+            "change": 0.4
+          },
+          {
+            "symbol": "SOL",
+            "usd": "$180",
+            "change": 3.1
+          },
+          {
+            "symbol": "BNB",
+            "usd": "$700",
+            "change": -0.8
+          }
+        ]
+      }
+    },
+    {
+      "type": "scene",
+      "name": "NewsCard",
+      "startSec": 6,
+      "endSec": 9,
+      "props": {
+        "brand": "BRAND",
+        "page": "1/3",
+        "headline": "ニュースの見出し\n二行目",
+        "summary": "要約の文章です。ここに本文が入ります。三行ほどの長さを想定しています。",
+        "source": "example.com"
+      }
+    }
+  ]
+}
