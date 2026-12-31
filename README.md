@@ -1,16 +1,18 @@
 # remotion-video-studio
 
-JSON の設定ファイルと Docker だけで、縦型ショート動画（1080×1920 / 30fps）を作る動画制作パイプラインです。
+JSON の設定ファイルと Docker だけで、動画を作るテンプレートです。縦型・横型・正方形のどの解像度でも使えます。
 映像の合成に [Remotion](https://www.remotion.dev/)、ナレーションの生成に [VOICEVOX](https://voicevox.hiroshiba.jp/) を使います。
 台本や設定ファイルを Claude Code などの AI に書かせる運用を想定していますが、手で書いても使えます。
 
 ## 特長
 
-- **JSON 駆動**: `video.config.json` を書くだけで動画になります。Remotion のコードは変更不要です。
-- **Docker だけで動作**: 動画の制作に使う Node.js・ffmpeg・jq・日本語フォントはコンテナに入っています。
-- **素材なしで試せる**: BGM・映像クリップ・ロゴなしで描画できるサンプルを同梱しています。
-- **ショート動画向けの部品**: 字幕、エンドカード、広告尺向けの常時表示テロップ、BGM、複数の音声トラック、動画・静止画レイヤー（静止画はゆっくりズーム）。
-- **`Infographic` コンポジション**: 見出し・手順・比較・リスト・価格ボード・ニュースカードなどを静止画（PNG）として出力できます。
+- **JSON 駆動**: `video.config.json` を書くだけで動画になります。
+- **台本から自動で組み立て**: 台詞を書いて `make narrate` を実行すると、音声・字幕・表示秒数が入ります。
+- **好きな解像度**: 1080×1920、1920×1080、1080×1080 などを指定できます。
+- **独自シーンで拡張**: React コンポーネントを `scenes/` に置くと、設定ファイルから呼び出せます。
+- **描画前の検査**: 素材の置き忘れや書き間違いを、書き出す前にまとめて表示します。
+- **Docker だけで動作**: Node.js・ffmpeg・jq・日本語フォントはコンテナに入っています。
+- **部品**: 字幕、エンドカード、常時表示テロップ、BGM、複数の音声トラック、動画・静止画レイヤー（静止画はゆっくりズーム）、図解の PNG 出力。
 
 ## 必要な環境
 
@@ -23,8 +25,8 @@ JSON の設定ファイルと Docker だけで、縦型ショート動画（1080
 
 ```bash
 # テンプレートを展開します（展開先は、空か未作成のフォルダを指定します）
-npx -y @isystk/remotion-video-studio@1.1.0 init remotion-video-studio
-cd remotion-video-studio
+npx -y @isystk/remotion-video-studio@2.0.0 init my-studio
+cd my-studio
 
 # コンテナをビルドして起動します（初回はイメージの取得とビルドに数分かかります）
 make up
@@ -41,70 +43,106 @@ make studio
 ```
 
 使い終わったら `make down` でコンテナを停止します。
+3000 番ポートが使用中の場合は、`docker/.env` に `STUDIO_PORT=3001` のように書いてから `make up` してください。
 
-展開したフォルダは Git リポジトリではないため、`git pull` では更新できません。新しい版を使うときは別のフォルダに展開し、`works/`・`output/`・`assets/`・`docker/.env` を移します。
+展開したフォルダは Git リポジトリではないため、`git pull` では更新できません。新しい版を使うときは、古いフォルダで `make down` してから別のフォルダに展開し、`works/`・`output/`・`assets/`・`scenes/`・`docker/.env` を移します。版ごとの変更は [CHANGELOG.md](CHANGELOG.md) を参照してください。
+
+## サンプル
+
+| フォルダ | 内容 |
+|---|---|
+| `examples/sample` | 縦型（1080×1920）の最小の例 |
+| `examples/landscape` | 横型（1920×1080） |
+| `examples/square` | 正方形（1080×1080） |
+| `examples/narration` | 台本から音声を作る例 |
+| `examples/custom-scene` | 独自シーン（棒グラフ） |
+| `examples/finance` | 価格一覧とニュースカードの独自シーン |
+
+どれも素材なしで書き出せます（`examples/narration` は、先に下の手順で音声を作ります）。
 
 ## 自分の動画を作る
 
 ### 1. 作業フォルダを作る
 
 ```bash
-mkdir -p works/$(date +%Y-%m-%d)_my-video/{audio,assets}
+mkdir -p works
+cp -r examples/narration works/my-video
 ```
 
-### 2. ナレーションを作る（VOICEVOX）
+### 2. 台詞を書いて、音声を作る
+
+`works/my-video/video.config.json` の `narration` を書き換えます。
+
+```json
+"narration": {
+  "speaker": 3,
+  "lines": [
+    { "text": "読み上げる文章です。", "subtitle": "画面に出す\n字幕" }
+  ]
+}
+```
 
 ```bash
-# 利用できる話者の一覧
-make voicevox-speakers
-
-# テキストから WAV を生成（SPEAKER は話者のスタイル ID）
-make voicevox-gen TEXT="ここにナレーション" OUT=works/YYYY-MM-DD_my-video/audio/01_hook.wav SPEAKER=3
+make voicevox-speakers               # 話者の一覧（speaker にはスタイル ID を指定します）
+make narrate WORK=works/my-video     # 音声を作り、字幕と表示秒数を書き込みます
 ```
 
-音声の長さは ffprobe で測り、設定ファイルの秒数に反映します。
+### 3. 映像や素材を足す
 
-```bash
-docker compose -f docker/docker-compose.yml exec remotion ffprobe -v quiet \
-  -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 \
-  works/YYYY-MM-DD_my-video/audio/01_hook.wav
-```
-
-### 3. 設定ファイルを書く
-
-サンプルをコピーして編集します。字幕・音声・映像・エンドカードの内容とタイミングをすべてここに書きます。
-各項目の意味は [docs/video-config.md](docs/video-config.md) を参照してください。
-
-```bash
-cp examples/sample/video.config.json works/YYYY-MM-DD_my-video/video.config.json
-```
+素材は `works/my-video/assets/` か、共有の `assets/` に置き、`layers` に書きます。各項目の意味は [docs/video-config.md](docs/video-config.md) を参照してください。
 
 ### 4. 確認して書き出す
 
 ```bash
-make copy-assets WORK=works/YYYY-MM-DD_my-video   # 素材を Remotion に取り込む
-make studio                                       # プレビュー（http://localhost:3000）
-make render-work WORK=works/YYYY-MM-DD_my-video   # → output/YYYY-MM-DD_my-video.mp4
+make still WORK=works/my-video SEC=1    # 1 秒の場面を PNG で確認
+make render-work WORK=works/my-video    # → output/my-video.mp4
 ```
 
 制作手順の詳細とトラブル対応は [docs/動画制作手順書.md](docs/動画制作手順書.md) にまとめています。
+
+## 独自シーン
+
+`works/my-video/scenes/`（その動画だけ）か `scenes/`（全部の動画で共有）に、大文字で始まる `.tsx` を置きます。ファイル名がシーン名です。
+
+```tsx
+// works/my-video/scenes/Hello.tsx
+import { AbsoluteFill } from "remotion";
+
+export default ({ name }: { name: string }) => (
+  <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", fontSize: 80, color: "#fff" }}>
+    こんにちは、{name}さん
+  </AbsoluteFill>
+);
+```
+
+```json
+"layers": [
+  { "type": "scene", "name": "Hello", "startSec": 0, "endSec": 3, "props": { "name": "山田" } }
+]
+```
+
+詳しくは [docs/video-config.md](docs/video-config.md#独自シーン) を参照してください。
+
+> 独自シーンは、あなたの PC のコンテナで実行されるプログラムです。他の人から受け取った `scenes/` は、内容を確認してから使ってください。
 
 ## ディレクトリ構成
 
 ```
 .
 ├── assets/                  # 複数の動画で共有する素材（各自で用意。中身は Git 管理外）
-│   ├── bgm/                 #   BGM（mp3）
-│   ├── clips/               #   映像クリップ（mp4）
+│   ├── bgm/                 #   BGM
+│   ├── clips/               #   映像クリップ
 │   └── images/              #   ロゴなどの画像
+├── scenes/                  # 複数の動画で共有する独自シーン
 ├── works/                   # 動画ごとの作業フォルダ（Git 管理外）
 │   └── YYYY-MM-DD_タイトル/
 │       ├── video.config.json  # 動画の設定
 │       ├── audio/             # ナレーション音声
-│       └── assets/            # この動画だけで使う素材（画面録画など）
+│       ├── assets/            # この動画だけで使う素材（画面録画など）
+│       └── scenes/            # この動画だけで使う独自シーン
 ├── output/                  # 書き出した動画（Git 管理外）
-├── examples/sample/         # 素材なしで動くサンプル設定
-├── remotion/                # Remotion プロジェクト（DynamicVideo・Infographic など）
+├── examples/                # サンプル
+├── remotion/                # Remotion プロジェクト
 ├── docker/                  # docker-compose.yml・Dockerfile・補助スクリプト
 ├── docs/                    # 手順書・設定リファレンス
 └── Makefile                 # 操作コマンド
@@ -121,12 +159,15 @@ make render-work WORK=works/YYYY-MM-DD_my-video   # → output/YYYY-MM-DD_my-vid
 |---|---|
 | `make up` / `make down` | コンテナの起動 / 停止 |
 | `make init` | コンテナ・ローカルイメージ・ボリュームを削除して初期化 |
-| `make voicevox-gen` | ナレーション音声を生成（`TEXT` `OUT` `SPEAKER`） |
+| `make narrate` | `narration` から音声・字幕・表示秒数を作る（`WORK` 必須） |
+| `make voicevox-gen` | 1 文だけ音声を作る（`TEXT` `OUT` `SPEAKER`） |
 | `make voicevox-speakers` | 話者の一覧を表示 |
-| `make copy-assets` | 作業フォルダと共有素材を Remotion に取り込み、レジストリを再生成（`WORK` 省略時は最新の作業フォルダ） |
-| `make generate-registry` | `video.config.json` から Composition の一覧を生成 |
+| `make copy-assets` | 設定を検査し、素材と独自シーンを Remotion に取り込む（`WORK` 省略時は最新の作業フォルダ） |
 | `make studio` | Remotion Studio を起動 |
+| `make still` | 1 場面を PNG にする（`WORK` `SEC`） |
 | `make render-work` | 設定ファイルから動画を書き出す（`WORK` 必須） |
+| `make infographic` | 図解の PNG を作る（`PROPS` `OUT`） |
+| `make generate-registry` | `video.config.json` から Composition の一覧を生成 |
 | `make render` | Composition の ID を指定して書き出す（`COMP` `OUT`） |
 
 ## 素材とライセンスの注意
@@ -138,7 +179,7 @@ make render-work WORK=works/YYYY-MM-DD_my-video   # → output/YYYY-MM-DD_my-vid
 - **VOICEVOX**: 商用利用できますが、VOICEVOX を利用したことが分かる表記が必要です。音声ライブラリ（キャラクター）ごとの規約にも従います。[利用規約](https://voicevox.hiroshiba.jp/term/)
 - **BGM**: 配布サイトの規約に従います。たとえば DOVA-SYNDROME は音源ファイルの再配布を禁止しているため、BGM を公開リポジトリにコミットしないでください。
 - **AI 生成の映像**（Google Flow など）: 各サービスの規約に従います。
-- **Infographic の価格・ニュース表示**: データ提供元の利用規約と出典表記を確認してください。
+- **価格・ニュースの表示**: データ提供元の利用規約と出典表記を確認してください。
 
 ## ライセンス
 
