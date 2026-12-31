@@ -9,7 +9,7 @@
   "audioTracks": [],
   "subtitles": [
     { "startSec": 0, "endSec": 3, "text": "remotion-video-studio へようこそ" },
-    { "startSec": 3, "endSec": 6, "text": "JSON を書くだけで\nショート動画が作れます" }
+    { "startSec": 3, "endSec": 6, "text": "JSON を書くだけで\n動画が作れます" }
   ],
   "endcard": {
     "startSec": 6,
