@@ -88,3 +88,68 @@ test('独自シーンは作業フォルダと共有の scenes/ から探し、�
   assert.equal(ng.status, 1);
   assert.match(ng.stderr, /Missing/);
 });
+
+const live2dFiles = {
+  'assets/live2d/live2dcubismcore.min.js': '',
+  'assets/live2d/sample/sample.model3.json': '{}',
+  'assets/live2d/sample/smile.exp3.json': '{}',
+  'assets/live2d/sample/surprised.exp3.json': '{}',
+  'works/a/audio/n.wav': '',
+};
+
+test('live2d レイヤーはモデル・表情・音声がそろっていれば通る', async (t) => {
+  const result = await validate(
+    t,
+    {
+      ...baseConfig,
+      layers: [
+        {
+          type: 'live2d',
+          model: 'sample',
+          startSec: 0,
+          endSec: 8,
+          expr: 'smile',
+          exprs: [{ startSec: 2, name: 'surprised' }],
+          height: 900,
+          align: 'right',
+          flip: true,
+          audio: 'current/audio/n.wav',
+          audioStartSec: 0,
+        },
+        {
+          type: 'live2d',
+          model: 'sample',
+          startSec: 0,
+          endSec: 8,
+          expr: 'smile',
+          audio: [{ path: 'current/audio/n.wav', startSec: 0 }, { path: 'current/audio/n.wav', startSec: 2 }],
+        },
+      ],
+    },
+    live2dFiles,
+  );
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('live2d のモデル・実行ファイル・表情・音声が欠けていれば失敗する', async (t) => {
+  const result = await validate(
+    t,
+    {
+      ...baseConfig,
+      layers: [
+        { type: 'live2d', model: 'missing', startSec: 0, endSec: 1 },
+        { type: 'live2d', model: 'sample', startSec: 0, endSec: 1, expr: 'none', exprs: [{ startSec: 0, name: 'alsoNone' }], audio: 'current/audio/none.wav' },
+        { type: 'live2d', model: 'sample', startSec: 0, endSec: 1, align: 'top' },
+        { type: 'live2d', model: 'sample', startSec: 0, endSec: 1, audio: [{ path: 'current/audio/missing.wav', startSec: -1 }] },
+      ],
+    },
+    {
+      'assets/live2d/sample/sample.model3.json': '{}',
+      'assets/live2d/sample/smile.exp3.json': '{}',
+    },
+  );
+  assert.equal(result.status, 1);
+  for (const pattern of [/live2dcubismcore\.min\.js/, /layers\[0\]\.model.*missing/, /layers\[1\]\.expr.*none/, /layers\[1\]\.exprs\[0\]\.name.*alsoNone/, /current\/audio\/none\.wav/, /layers\[2\]\.align/, /layers\[3\]\.audio\[0\]\.path.*missing\.wav/, /layers\[3\]\.audio\[0\]\.startSec/]) {
+    assert.match(result.stderr, pattern);
+  }
+});

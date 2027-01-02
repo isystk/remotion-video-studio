@@ -49,7 +49,8 @@ scenes/                 # 複数の動画で共有する独自シーン
 assets/                 # 複数の動画で共有する素材（各自で用意。中身は Git 管理外）
 ├── bgm/
 ├── clips/
-└── images/
+├── images/
+└── live2d/             # Live2D モデル（<モデル名>/ と live2dcubismcore.min.js）
 ```
 
 素材の名前: 映像クリップ・BGM は内容を英語で表す（`city-night-timelapse.mp4`）、画面録画は `screen_` を付ける、音声は連番 + セクション名（`01_hook.wav`）。
@@ -88,6 +89,7 @@ make render COMP=Sample OUT=output/xxx.mp4       # Composition の ID を指定�
 | `remotion/src/compositions/DynamicVideo.tsx` | 設定ファイルを読んで描画する汎用コンポーネント |
 | `remotion/src/compositions/Infographic.tsx` | 静止画（PNG）を作るテンプレート集 |
 | `remotion/src/components/Subtitle.tsx` | 字幕（縦型は上から 38%、他は下側） |
+| `remotion/src/components/Live2D.tsx` | Live2D モデル（pixi-live2d-display）。表情・口パク・まばたきを駆動する |
 | `remotion/src/components/Canvas.tsx` | 短い辺を 1080px とする画面に部品を置き、解像度へ拡大・縮小する |
 | `docker/scripts/*.mjs` | 設定の検査・独自シーンの取り込み・音声生成 |
 | `remotion/src/Root.tsx` | `registry.json` から Composition を動的に登録 |

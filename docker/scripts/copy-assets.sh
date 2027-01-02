@@ -31,7 +31,8 @@ mkdir -p "$C_REMOTION/public/current/audio" \
          "$C_REMOTION/public/current/assets" \
          "$C_REMOTION/public/current/bgm" \
          "$C_REMOTION/public/current/clips" \
-         "$C_REMOTION/public/current/images"
+         "$C_REMOTION/public/current/images" \
+         "$C_REMOTION/public/current/live2d"
 
 while IFS= read -r path; do
   [ -n "$path" ] || continue
@@ -46,6 +47,10 @@ done < <(jq -r '.layers[]?.path // empty, .endcard.logoPath // empty' "$LATEST/v
 cp "$C_ASSETS/bgm/"* "$C_REMOTION/public/current/bgm/" 2>/dev/null || true
 cp "$C_ASSETS/clips/"* "$C_REMOTION/public/current/clips/" 2>/dev/null || true
 cp "$C_ASSETS/images/"* "$C_REMOTION/public/current/images/" 2>/dev/null || true
+# Live2D はモデルごとにフォルダを持つので再帰でコピーする（assets/live2d/<model>/ と live2dcubismcore.min.js）
+if [ -d "$C_ASSETS/live2d" ]; then
+  cp -R "$C_ASSETS/live2d/." "$C_REMOTION/public/current/live2d/" 2>/dev/null || true
+fi
 
 find "$C_REMOTION/public/current" -name "*.mp4" | while read -r f; do
   tmp="${f%.mp4}_fs.mp4"

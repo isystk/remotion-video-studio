@@ -7,6 +7,7 @@ docker/.env
 assets/bgm/*
 assets/clips/*
 assets/images/*
+assets/live2d/*
 !assets/*/.gitkeep
 
 # Remotion
