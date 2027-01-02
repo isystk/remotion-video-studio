@@ -114,8 +114,10 @@ test('live2d レイヤーはモデル・表情・音声がそろっていれば�
           align: 'right',
           offsetX: -100,
           offsetY: -40,
+          moves: [{ startSec: 0, offsetX: -100, offsetY: -40, height: 800 }, { startSec: 2, offsetY: 0 }],
           flip: true,
           sway: true,
+          params: { ParamAngleX: 15, ParamAngleY: -5 },
           audio: 'current/audio/n.wav',
           audioStartSec: 0,
         },
@@ -145,6 +147,8 @@ test('live2d のモデル・実行ファイル・表情・音声が欠けてい�
         { type: 'live2d', model: 'sample', startSec: 0, endSec: 1, align: 'top' },
         { type: 'live2d', model: 'sample', startSec: 0, endSec: 1, audio: [{ path: 'current/audio/missing.wav', startSec: -1 }] },
         { type: 'live2d', model: 'sample', startSec: 0, endSec: 1, sway: 'yes', offsetX: 'x', offsetY: 'y' },
+        { type: 'live2d', model: 'sample', startSec: 0, endSec: 1, params: { ParamAngleX: 'x' }, moves: 'x' },
+        { type: 'live2d', model: 'sample', startSec: 0, endSec: 1, params: [], moves: [{ startSec: -1, height: 0, offsetY: 'y' }] },
       ],
     },
     {
@@ -153,7 +157,7 @@ test('live2d のモデル・実行ファイル・表情・音声が欠けてい�
     },
   );
   assert.equal(result.status, 1);
-  for (const pattern of [/live2dcubismcore\.min\.js/, /layers\[0\]\.model.*missing/, /layers\[1\]\.expr.*none/, /layers\[1\]\.exprs\[0\]\.name.*alsoNone/, /current\/audio\/none\.wav/, /layers\[2\]\.align/, /layers\[3\]\.audio\[0\]\.path.*missing\.wav/, /layers\[3\]\.audio\[0\]\.startSec/, /layers\[4\]\.offsetX/, /layers\[4\]\.offsetY/, /layers\[4\]\.sway/]) {
+  for (const pattern of [/live2dcubismcore\.min\.js/, /layers\[0\]\.model.*missing/, /layers\[1\]\.expr.*none/, /layers\[1\]\.exprs\[0\]\.name.*alsoNone/, /current\/audio\/none\.wav/, /layers\[2\]\.align/, /layers\[3\]\.audio\[0\]\.path.*missing\.wav/, /layers\[3\]\.audio\[0\]\.startSec/, /layers\[4\]\.offsetX/, /layers\[4\]\.offsetY/, /layers\[4\]\.sway/, /layers\[5\]\.params\.ParamAngleX/, /layers\[5\]\.moves は配列/, /layers\[6\]\.params は/, /layers\[6\]\.moves\[0\]\.startSec/, /layers\[6\]\.moves\[0\]\.offsetY/, /layers\[6\]\.moves\[0\]\.height/]) {
     assert.match(result.stderr, pattern);
   }
 });
