@@ -1,6 +1,6 @@
 {
   "name": "@isystk/remotion-video-studio",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "JSON の設定ファイルと Docker で縦型・横型・正方形の動画を作るテンプレート（Remotion + VOICEVOX）",
   "license": "MIT",
   "repository": {
