@@ -12,6 +12,9 @@ import type { Live2DModel } from "pixi-live2d-display/cubism4";
  */
 export type Live2DAudioClip = { path: string; startSec: number };
 
+/** 位置と大きさのキーフレーム（動画全体の秒。省略した項目はその前の値を引き継ぐ） */
+export type Live2DMove = { startSec: number; offsetX?: number; offsetY?: number; height?: number };
+
 export type Live2DProps = {
   /** assets/live2d/<model>/<model>.model3.json のフォルダ名 */
   model: string;
@@ -21,6 +24,8 @@ export type Live2DProps = {
   expr?: string;
   /** 時刻ごとの表情の切り替え（動画全体の秒） */
   exprs?: Array<{ startSec: number; name: string }>;
+  /** モデルのパラメータを絶対値で上書きする（表情と重ねられる。口パク・まばたきは上書きの後に適用） */
+  params?: Record<string, number>;
   /** 表示する高さ（px）。省略時は画面の高さの 8 割 */
   height?: number;
   align?: "left" | "center" | "right";
@@ -28,6 +33,8 @@ export type Live2DProps = {
   offsetX?: number;
   /** 上下の位置の微調整（px。正で下へ） */
   offsetY?: number;
+  /** 位置と大きさのキーフレーム。間は線形になめらかにつなぐ */
+  moves?: Live2DMove[];
   flip?: boolean;
   /** 呼吸・体の揺れを付ける（既定 false） */
   sway?: boolean;
@@ -62,9 +69,18 @@ type Loaded = {
   timeline: ExprTimeline;
   /** 表情の既定値（exprs が無いとき・最初の切り替えより前） */
   fallbackExpr?: string;
+  /** 表情の上に絶対値で上書きするパラメータ */
+  params: Record<string, number>;
 };
 
-type Layout = { height?: number; align: "left" | "center" | "right"; offsetX: number; offsetY: number; flip: boolean };
+type Layout = {
+  height?: number;
+  align: "left" | "center" | "right";
+  offsetX: number;
+  offsetY: number;
+  moves: Live2DMove[];
+  flip: boolean;
+};
 
 const EXPR_FADE_SEC = 0.25;
 
@@ -191,6 +207,23 @@ const loadMouthClips = async (audio: string | Live2DAudioClip[], audioStartSec: 
   return clips;
 };
 
+/** キーフレームから、指定の秒での値を線形補間で求める（最初のキーより前は基本値、最後のキーより後は最後の値） */
+const sampleTrack = (moves: Live2DMove[], prop: "offsetX" | "offsetY" | "height", base: number, sec: number): number => {
+  let prevSec: number | null = null;
+  let prevVal = base;
+  for (const move of moves) {
+    const raw = move[prop];
+    const val = raw === undefined ? prevVal : raw;
+    if (sec < move.startSec) {
+      if (prevSec === null) return base;
+      return prevVal + ((val - prevVal) * (sec - prevSec)) / (move.startSec - prevSec);
+    }
+    prevSec = move.startSec;
+    prevVal = val;
+  }
+  return prevVal;
+};
+
 /** 現在のフレームのパラメータを書いて描く */
 const renderFrame = (loaded: Loaded, gFrame: number, fps: number, compWidth: number, compHeight: number, layout: Layout) => {
   const sec = gFrame / fps;
@@ -208,15 +241,21 @@ const renderFrame = (loaded: Loaded, gFrame: number, fps: number, compWidth: num
 
   for (const id of loaded.touched) {
     const index = loaded.core.getParameterIndex(id);
-    const base = index < loaded.core.getParameterCount() ? loaded.core.getParameterDefaultValue(index) : 0;
+    if (index < 0) continue;
+    const base = loaded.core.getParameterDefaultValue(index);
     let value = blendExpr(prevMap?.get(id), curMap?.get(id), t, base);
+    if (loaded.params[id] !== undefined) value = loaded.params[id];
     if (id === "ParamMouthOpenY" && loaded.mouthClips) value = mouthValue;
     if (id === "ParamEyeLOpen" || id === "ParamEyeROpen") value *= blink;
     loaded.core.setParameterValueById(id, value);
   }
 
   // 大きさ・位置・反転。Canvas 側の拡大は使わないので実際のピクセルで置く
-  const displayHeight = layout.height ?? compHeight * 0.8;
+  const sortedMoves = layout.moves.length > 1 ? layout.moves.slice().sort((a, b) => a.startSec - b.startSec) : layout.moves;
+  const baseHeight = layout.height ?? compHeight * 0.8;
+  const displayHeight = sortedMoves.length ? sampleTrack(sortedMoves, "height", baseHeight, sec) : baseHeight;
+  const offsetX = sortedMoves.length ? sampleTrack(sortedMoves, "offsetX", layout.offsetX, sec) : layout.offsetX;
+  const offsetY = sortedMoves.length ? sampleTrack(sortedMoves, "offsetY", layout.offsetY, sec) : layout.offsetY;
   const scale = displayHeight / loaded.baseHeight;
   const displayWidth = loaded.baseWidth * scale;
   const margin = Math.round(compWidth * 0.04);
@@ -227,24 +266,27 @@ const renderFrame = (loaded: Loaded, gFrame: number, fps: number, compWidth: num
   } else {
     loaded.model.scale.set(scale, scale);
   }
-  loaded.model.position.set(x + layout.offsetX, compHeight - displayHeight + layout.offsetY);
+  loaded.model.position.set(x + offsetX, compHeight - displayHeight + offsetY);
 
-  // 自動更新に任せず、動画全体のフレームから決まる時刻で更新する（呼吸・体の揺れ・物理演算がここで進む）
+  // 自動更新に任せず、動画全体のフレームから決まる時刻で更新する（物理演算と、sway が true のときの呼吸・体の揺れがここで進む）
   loaded.model.internalModel.update(1000 / fps, (gFrame * 1000) / fps);
   loaded.app.renderer.render(loaded.app.stage);
 };
 
-export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, height, align = "center", offsetX = 0, offsetY = 0, flip = false, sway = false, audio, audioStartSec = 0 }) => {
+export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, params, height, align = "center", offsetX = 0, offsetY = 0, moves = [], flip = false, sway = false, audio, audioStartSec = 0 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height: compHeight } = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loadedRef = useRef<Loaded | null>(null);
   const frameRef = useRef(frame);
   frameRef.current = frame;
-  const layoutRef = useRef<Layout>({ height, align, offsetX, offsetY, flip });
-  layoutRef.current = { height, align, offsetX, offsetY, flip };
+  const layoutRef = useRef<Layout>({ height, align, offsetX, offsetY, moves, flip });
+  layoutRef.current = { height, align, offsetX, offsetY, moves, flip };
   const swayRef = useRef(sway);
   swayRef.current = sway;
+  const paramsRef = useRef<Record<string, number>>(params ?? {});
+  paramsRef.current = params ?? {};
+  const paramsKey = JSON.stringify(params ?? null);
   const audioRef = useRef(audio);
   audioRef.current = audio;
   const audioStartSecRef = useRef(audioStartSec);
@@ -324,6 +366,7 @@ export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, 
 
         const touched = new Set<string>(["ParamMouthOpenY", "ParamEyeLOpen", "ParamEyeROpen"]);
         for (const map of expressions.values()) for (const id of map.keys()) touched.add(id);
+        for (const id of Object.keys(paramsRef.current)) touched.add(id);
 
         const currentAudio = audioRef.current;
         const mouthClips = currentAudio ? await loadMouthClips(currentAudio, audioStartSecRef.current, fps) : null;
@@ -344,6 +387,7 @@ export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, 
           mouthClips,
           timeline: timelineRef.current,
           fallbackExpr: fallbackRef.current,
+          params: paramsRef.current,
         };
         loadedRef.current = loaded;
         // 続きのフレームを待たずに最初の 1 枚を描いてから、撮影を再開させる
@@ -369,9 +413,9 @@ export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, 
         }
       }
     };
-    // 読み込み直す条件だけを並べる（exprs・audio は JSON 文字列のキーで比較する）
+    // 読み込み直す条件だけを並べる（exprs・audio・params は JSON 文字列のキーで比較する）
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, audioKey, exprKey, width, compHeight, fps, handle]);
+  }, [model, audioKey, exprKey, paramsKey, width, compHeight, fps, handle]);
 
   // 毎レンダリング、現在のフレームの絵を同期で描く
   useLayoutEffect(() => {
@@ -379,6 +423,7 @@ export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, 
     if (!loaded) return;
     loaded.timeline = timelineRef.current;
     loaded.fallbackExpr = fallbackRef.current;
+    loaded.params = paramsRef.current;
     renderFrame(loaded, startFrame + frame, fps, width, compHeight, layoutRef.current);
   });
 

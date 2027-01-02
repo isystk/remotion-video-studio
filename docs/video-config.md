@@ -71,6 +71,8 @@
 | `expr` / `exprs` | live2d | 既定の表情名、時刻ごとの表情の切り替え（`[{ startSec, name }]`） |
 | `height` / `align` / `flip` | live2d | 表示する高さ（px。既定は画面の高さの 8 割）・置く位置（`left` / `center` / `right`）・左右反転 |
 | `offsetX` / `offsetY` | live2d | 位置の微調整（px。正で右・下へ） |
+| `moves` | live2d | 位置と大きさのキーフレーム `[{ startSec, offsetX?, offsetY?, height? }]`。間は線形でつなぎ、省略した項目は前の値を引き継ぎます |
+| `params` | live2d | モデルのパラメータを絶対値で上書き（例: `{ "ParamAngleX": 15 }`）。表情と重ねて指定できます |
 | `sway` | live2d | 呼吸と体の揺れを付ける（既定 `false` で静止。`true` で付く） |
 | `audio` / `audioStartSec` | live2d | 口パクに使う音声。1 本のファイル（`audioStartSec` が始まる秒）か、行ごとの `{ path, startSec }` の配列 |
 | `loop` | video | `true` で素材が区間より短いときに繰り返します。AI 生成クリップのように短い素材の延長に使います |
@@ -98,7 +100,7 @@
 }
 ```
 
-モデルは `assets/live2d/<モデル名>/` に置きます（その動画だけで使う場合も同じ場所です）。必要なファイルは次のとおりです（詳細な作り方はグローバルの `live2d-remotion` スキルを参照）。
+モデルは `assets/live2d/<モデル名>/` に置きます（その動画だけで使う場合も同じ場所です）。必要なファイルは次のとおりです。
 
 - `live2dcubismcore.min.js`: Live2D Cubism Core（Live2D の公式サイトから取得し、`assets/live2d/` 直下に 1 つ置く。Live2D Cubism SDK の利用条件への同意が必要）
 - `<モデル名>/<モデル名>.model3.json`: モデル定義（`FileReferences.Expressions` に表情、`Motions` にモーションを書く）
@@ -107,6 +109,21 @@
 表情名は表情ファイルの名前から `.exp3.json` を除いたものです。`exprs` の時刻は動画全体の秒で、`startSec` から 0.25 秒かけて切り替わります。`expr` も `exprs` も省略すると無表情（モデルの既定）になります。
 
 キャラクターの位置は `align` と `height` で決まり、`offsetX` / `offsetY` で px 単位にずらせます（下端は画面の下端に合わせた位置が基準です）。ゆっくりした呼吸と体の揺れを付けたいときは `"sway": true` にします。
+
+`params` を使うと、モデルのパラメータを絶対値で直接指定できます。表情は1つしか同時に当たらないので、顔の向き（`ParamAngleX` / `ParamAngleY`）などを表情と重ねたいときに使います。`audio` の口パク（`ParamMouthOpenY`）とまばたき（`ParamEyeLOpen` / `ParamEyeROpen`）は上書きの後に適用されるので、そのまま動きます。
+
+```json
+{ "type": "live2d", "model": "jstaro", "expr": "mens", "params": { "ParamAngleX": 15 } }
+```
+
+`moves` で、位置と大きさを時刻ごとに変えられます（`startSec` は動画全体の秒）。キーフレームの間は線形になめらかにつながり、省略した項目はその前の値を引き継ぎます。最初のキーフレームより前は `height`・`offsetX`・`offsetY` の値のままです。次の例は、右端から 0.8 秒でスライドインします。
+
+```json
+"moves": [
+  { "startSec": 0, "offsetX": 260, "offsetY": -40, "height": 780 },
+  { "startSec": 0.8, "offsetX": 0, "offsetY": -40, "height": 780 }
+]
+```
 
 `audio` を指定すると、その音声の音量に合わせて口（`ParamMouthOpenY`）が動きます。`make narrate` は台詞ごとに `narration_01.wav`・`narration_02.wav`… と音声を作るので、複数行を 1 人のキャラクターにしゃべらせるときは、`audioTracks[]` と同じ `startSec` を並べて配列で指定します。
 
@@ -118,6 +135,43 @@
 ```
 
 音声が 1 本のときは `"audio": "current/audio/talk.wav"` と文字列で書き、`audioStartSec` にその音声が始まる秒（`audioTracks[].startSec` と同じ値）を指定します。
+
+#### VTube Studio のモデルを移行する
+
+VTube Studio 用のモデルは、`VTubeStudio_Config/<モデル名>/` のフォルダから次のファイルを `assets/live2d/<モデル名>/` にコピーします。
+
+- `<モデル名>.moc3`（Cubism 3/4 のモデル。先頭が `MOC3`。Cubism 2.1 の `.model.json` には非対応）
+- `textures/`（model3.json が参照するテクスチャ）
+- `<モデル名>.physics3.json`、`<モデル名>cdi3.json`、`*.exp3.json`、`*.motion3.json`
+
+VTube Studio の `<モデル名>.model3.json` は `Expressions` と `Motions` を持たない（`.vtube.json` 側で管理している）ため、**元ファイルは変えず、ラッパーの `<モデル名>.model3.json` を書きます**。
+
+```json
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "<モデル名>.moc3",
+    "Textures": ["textures/texture_00.png"],
+    "Physics": "<モデル名>.physics3.json",
+    "DisplayInfo": "<モデル名>cdi3.json",
+    "Expressions": [{ "Name": "smile", "File": "smile.exp3.json" }],
+    "Motions": { "Jump": [{ "File": "Jump.motion3.json" }] }
+  },
+  "Groups": [
+    { "Target": "Parameter", "Name": "EyeBlink", "Ids": [] },
+    { "Target": "Parameter", "Name": "LipSync", "Ids": [] }
+  ]
+}
+```
+
+- `Expressions[].Name` は表情名（exp3 ファイル名から `.exp3.json` を除いたもの）
+- `Groups` の `EyeBlink` と `LipSync` は**空のまま**にします。Id を入れるとライブラリの自動まばたき（タイミングを乱数で決める）が有効になり、同じフレームの絵が毎回変わったり、`wink` などの目を上書きしたりします。まばたきと口パクはコンポーネントが駆動します
+
+注意点:
+
+- WebGL が使えないと描画に失敗します。Remotion の Chrome は通常 swangle（ソフトウェア）で動きますが、失敗したら `remotion/remotion.config.ts` に `Config.setChromiumOpenGlRenderer("swangle");` を足して確認します
+- 2 人同時に出すときは live2d レイヤーを 2 つ置きます（モデルはレイヤーごとに読み込みます）
+- モデルのキャンバスには透明な余白があるので、同じ `height`・`align`・`offsetX`/`offsetY` を指定してもモデルが変わると見た目の位置がずれます。位置合わせは元動画や背景との差分から髪の上端・足の下端・中心 x を測って決めます
 
 ### `audioTracks[]`（ナレーションなどの音声）
 
