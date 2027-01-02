@@ -87,8 +87,10 @@ function checkLive2D(layer, where) {
     errors.push(`${where}.model のモデルがありません: ${model}（assets/live2d/${model}/${model}.model3.json）`);
     return;
   }
-  const checkExpr = (name, field) => {
-    if (typeof name !== 'string' || !name) return errors.push(`${field} がありません`);
+  const checkExpr = (name, field, { allowEmpty = false } = {}) => {
+    if (typeof name !== 'string' || (!name && !allowEmpty)) return errors.push(`${field} がありません`);
+    // exprs の空文字は「表情を外す」の指定
+    if (!name) return;
     if (name.includes('/') || name.includes('\\')) return errors.push(`${field} は表情名だけで指定してください: ${name}`);
     if (!fs.existsSync(path.join(dir, `${name}.exp3.json`))) {
       errors.push(`${field} の表情がありません: ${name}（assets/live2d/${model}/${name}.exp3.json）`);
@@ -97,7 +99,7 @@ function checkLive2D(layer, where) {
   if (layer.expr !== undefined) checkExpr(layer.expr, `${where}.expr`);
   for (const [entry, where2] of list(layer.exprs, `${where}.exprs`)) {
     if (!(typeof entry.startSec === 'number' && entry.startSec >= 0)) errors.push(`${where2}.startSec は 0 以上の数値で指定してください`);
-    checkExpr(entry.name, `${where2}.name`);
+    checkExpr(entry.name, `${where2}.name`, { allowEmpty: true });
   }
   if (layer.height !== undefined && !positive(layer.height)) errors.push(`${where}.height は 0 より大きい数値で指定してください`);
   if (layer.align !== undefined && !['left', 'center', 'right'].includes(layer.align)) {

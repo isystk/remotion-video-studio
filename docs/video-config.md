@@ -105,8 +105,9 @@
 - `live2dcubismcore.min.js`: Live2D Cubism Core（Live2D の公式サイトから取得し、`assets/live2d/` 直下に 1 つ置く。Live2D Cubism SDK の利用条件への同意が必要）
 - `<モデル名>/<モデル名>.model3.json`: モデル定義（`FileReferences.Expressions` に表情、`Motions` にモーションを書く）
 - `<モデル名>/<モデル名>.moc3`、`textures/`、`physics3.json`、`cdi3.json`、表情の `*.exp3.json`、モーションの `*.motion3.json`
+- `<モデル名>/base.exp3.json`（任意）: モデルの既定の見た目にする基準のパラメータ。置き換えではなく毎回適用され、表情はその上に重なります（衣装や髪色の切り替えを常に適用したいときに使います）
 
-表情名は表情ファイルの名前から `.exp3.json` を除いたものです。`exprs` の時刻は動画全体の秒で、`startSec` から 0.25 秒かけて切り替わります。`expr` も `exprs` も省略すると無表情（モデルの既定）になります。
+表情名は表情ファイルの名前から `.exp3.json` を除いたものです。`exprs` の時刻は動画全体の秒で、`startSec` から 0.25 秒かけて切り替わります。`exprs` の `name` を空文字にすると、その時刻から表情を外してモデルの既定の見た目に戻します。`expr` も `exprs` も省略すると表情を付けず、モデルの既定の見た目（`base.exp3.json` があれば適用したもの）になります。`base.exp3.json` の上に表情が重なるので、髪色や衣装の切り替えを表情ごとに用意する必要はありません。
 
 キャラクターの位置は `align` と `height` で決まり、`offsetX` / `offsetY` で px 単位にずらせます（下端は画面の下端に合わせた位置が基準です）。ゆっくりした呼吸と体の揺れを付けたいときは `"sway": true` にします。
 
@@ -143,6 +144,7 @@ VTube Studio 用のモデルは、`VTubeStudio_Config/<モデル名>/` のフォ
 - `<モデル名>.moc3`（Cubism 3/4 のモデル。先頭が `MOC3`。Cubism 2.1 の `.model.json` には非対応）
 - `textures/`（model3.json が参照するテクスチャ）
 - `<モデル名>.physics3.json`、`<モデル名>cdi3.json`、`*.exp3.json`、`*.motion3.json`
+- `<モデル名>base.exp3.json`（任意。モデルの既定の見た目にする基準のパラメータ。exp3 と同じ形式で書き、`Expressions` には登録しない）
 
 VTube Studio の `<モデル名>.model3.json` は `Expressions` と `Motions` を持たない（`.vtube.json` 側で管理している）ため、**元ファイルは変えず、ラッパーの `<モデル名>.model3.json` を書きます**。
 

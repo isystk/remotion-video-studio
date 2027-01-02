@@ -33,7 +33,7 @@ type VideoLayer =
       opacity?: number;
       /** 既定の表情名（assets/live2d/<model>/<name>.exp3.json の <name>） */
       expr?: string;
-      /** 時刻ごとの表情の切り替え（動画全体の秒） */
+      /** 時刻ごとの表情の切り替え（動画全体の秒。name が空文字なら表情を外す） */
       exprs?: Array<{ startSec: number; name: string }>;
       /** モデルのパラメータを絶対値で上書きする（表情と重ねられる。口パク・まばたきは上書きの後に適用） */
       params?: Record<string, number>;

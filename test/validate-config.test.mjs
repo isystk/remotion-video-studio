@@ -109,7 +109,7 @@ test('live2d レイヤーはモデル・表情・音声がそろっていれば�
           startSec: 0,
           endSec: 8,
           expr: 'smile',
-          exprs: [{ startSec: 2, name: 'surprised' }],
+          exprs: [{ startSec: 2, name: 'surprised' }, { startSec: 4, name: '' }],
           height: 900,
           align: 'right',
           offsetX: -100,

@@ -22,7 +22,7 @@ export type Live2DProps = {
   startFrame: number;
   /** 既定の表情名（<name>.exp3.json の <name>） */
   expr?: string;
-  /** 時刻ごとの表情の切り替え（動画全体の秒） */
+  /** 時刻ごとの表情の切り替え（動画全体の秒。name が空文字なら表情を外す） */
   exprs?: Array<{ startSec: number; name: string }>;
   /** モデルのパラメータを絶対値で上書きする（表情と重ねられる。口パク・まばたきは上書きの後に適用） */
   params?: Record<string, number>;
@@ -62,9 +62,11 @@ type Loaded = {
   core: CubismModelLike;
   baseWidth: number;
   baseHeight: number;
-  /** 毎フレーム書き込むパラメーター（表情で使うもの＋口・まばたき） */
+  /** 毎フレーム書き込むパラメーター（基準・表情で使うもの＋口・まばたき） */
   touched: string[];
   expressions: Map<string, ExprMap>;
+  /** モデルの既定の見た目にする基準のパラメータ（base.exp3.json。無ければ null） */
+  baseExpr: ExprMap | null;
   mouthClips: MouthClip[] | null;
   timeline: ExprTimeline;
   /** 表情の既定値（exprs が無いとき・最初の切り替えより前） */
@@ -104,6 +106,17 @@ const loadCubismCore = (src: string): Promise<void> => {
   return coreLoad;
 };
 
+type ExprFile = { Parameters?: Array<{ Id: string; Value: number | string; Blend?: string }> };
+
+const parseExpression = (json: ExprFile): ExprMap => {
+  const map: ExprMap = new Map();
+  for (const p of json.Parameters ?? []) {
+    const blend = p.Blend === "Multiply" ? "Multiply" : p.Blend === "Overwrite" ? "Overwrite" : "Add";
+    map.set(p.Id, { id: p.Id, value: Number(p.Value), blend });
+  }
+  return map;
+};
+
 const expressionCache = new Map<string, Promise<ExprMap>>();
 
 const fetchExpression = (url: string): Promise<ExprMap> => {
@@ -111,18 +124,20 @@ const fetchExpression = (url: string): Promise<ExprMap> => {
   if (!cached) {
     cached = fetch(url).then(async (res) => {
       if (!res.ok) throw new Error(`表情ファイルを取得できません（${res.status}）: ${url}`);
-      const json = (await res.json()) as { Parameters?: Array<{ Id: string; Value: number | string; Blend?: string }> };
-      const map: ExprMap = new Map();
-      for (const p of json.Parameters ?? []) {
-        const blend = p.Blend === "Multiply" ? "Multiply" : p.Blend === "Overwrite" ? "Overwrite" : "Add";
-        map.set(p.Id, { id: p.Id, value: Number(p.Value), blend });
-      }
-      return map;
+      return parseExpression((await res.json()) as ExprFile);
     });
     cached.catch(() => expressionCache.delete(url));
     expressionCache.set(url, cached);
   }
   return cached;
+};
+
+/** モデルの既定の見た目にする基準のパラメータ（base.exp3.json）。ファイルが無ければ null を返す */
+const fetchBaseExpression = async (url: string): Promise<ExprMap | null> => {
+  const res = await fetch(url);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`基準の表情ファイルを取得できません（${res.status}）: ${url}`);
+  return parseExpression((await res.json()) as ExprFile);
 };
 
 /** 音声の波形から、フレームごとの口の開き（0〜1）を作る */
@@ -242,7 +257,9 @@ const renderFrame = (loaded: Loaded, gFrame: number, fps: number, compWidth: num
   for (const id of loaded.touched) {
     const index = loaded.core.getParameterIndex(id);
     if (index < 0) continue;
-    const base = loaded.core.getParameterDefaultValue(index);
+    const defaultValue = loaded.core.getParameterDefaultValue(index);
+    // base.exp3.json があればモデルの既定値に重ね、それを表情の基準にする
+    const base = loaded.baseExpr ? blendExpr(undefined, loaded.baseExpr.get(id), 1, defaultValue) : defaultValue;
     let value = blendExpr(prevMap?.get(id), curMap?.get(id), t, base);
     if (loaded.params[id] !== undefined) value = loaded.params[id];
     if (id === "ParamMouthOpenY" && loaded.mouthClips) value = mouthValue;
@@ -353,7 +370,7 @@ export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, 
         // 表情ファイルは使う分をすべて先に読み込む（描画途中で表情が抜けないように）
         const names = new Set<string>();
         if (expr) names.add(expr);
-        for (const name of timeline) names.add(name.name);
+        for (const entry of timeline) if (entry.name) names.add(entry.name);
         const expressions = new Map<string, ExprMap>();
         for (const name of names) {
           expressions.set(name, await fetchExpression(staticFile(`current/live2d/${model}/${name}.exp3.json`)));
@@ -364,7 +381,15 @@ export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, 
           return;
         }
 
+        const baseExpr = await fetchBaseExpression(staticFile(`current/live2d/${model}/base.exp3.json`));
+        if (!alive) {
+          l2d.destroy();
+          app.destroy(true, { children: true });
+          return;
+        }
+
         const touched = new Set<string>(["ParamMouthOpenY", "ParamEyeLOpen", "ParamEyeROpen"]);
+        if (baseExpr) for (const id of baseExpr.keys()) touched.add(id);
         for (const map of expressions.values()) for (const id of map.keys()) touched.add(id);
         for (const id of Object.keys(paramsRef.current)) touched.add(id);
 
@@ -384,6 +409,7 @@ export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, 
           baseHeight: l2d.internalModel.height,
           touched: [...touched],
           expressions,
+          baseExpr,
           mouthClips,
           timeline: timelineRef.current,
           fallbackExpr: fallbackRef.current,
