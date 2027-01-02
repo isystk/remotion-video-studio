@@ -67,7 +67,10 @@ const DynamicVideo: React.FC<VideoConfig> = (config) => {
               exprs={layer.exprs}
               height={layer.height}
               align={layer.align}
+              offsetX={layer.offsetX}
+              offsetY={layer.offsetY}
               flip={layer.flip}
+              sway={layer.sway}
               audio={layer.audio}
               audioStartSec={layer.audioStartSec}
             />

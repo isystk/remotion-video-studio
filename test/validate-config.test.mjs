@@ -112,7 +112,10 @@ test('live2d レイヤーはモデル・表情・音声がそろっていれば�
           exprs: [{ startSec: 2, name: 'surprised' }],
           height: 900,
           align: 'right',
+          offsetX: -100,
+          offsetY: -40,
           flip: true,
+          sway: true,
           audio: 'current/audio/n.wav',
           audioStartSec: 0,
         },
@@ -141,6 +144,7 @@ test('live2d のモデル・実行ファイル・表情・音声が欠けてい�
         { type: 'live2d', model: 'jstaro', startSec: 0, endSec: 1, expr: 'none', exprs: [{ startSec: 0, name: 'alsoNone' }], audio: 'current/audio/none.wav' },
         { type: 'live2d', model: 'jstaro', startSec: 0, endSec: 1, align: 'top' },
         { type: 'live2d', model: 'jstaro', startSec: 0, endSec: 1, audio: [{ path: 'current/audio/missing.wav', startSec: -1 }] },
+        { type: 'live2d', model: 'jstaro', startSec: 0, endSec: 1, sway: 'yes', offsetX: 'x', offsetY: 'y' },
       ],
     },
     {
@@ -149,7 +153,7 @@ test('live2d のモデル・実行ファイル・表情・音声が欠けてい�
     },
   );
   assert.equal(result.status, 1);
-  for (const pattern of [/live2dcubismcore\.min\.js/, /layers\[0\]\.model.*missing/, /layers\[1\]\.expr.*none/, /layers\[1\]\.exprs\[0\]\.name.*alsoNone/, /current\/audio\/none\.wav/, /layers\[2\]\.align/, /layers\[3\]\.audio\[0\]\.path.*missing\.wav/, /layers\[3\]\.audio\[0\]\.startSec/]) {
+  for (const pattern of [/live2dcubismcore\.min\.js/, /layers\[0\]\.model.*missing/, /layers\[1\]\.expr.*none/, /layers\[1\]\.exprs\[0\]\.name.*alsoNone/, /current\/audio\/none\.wav/, /layers\[2\]\.align/, /layers\[3\]\.audio\[0\]\.path.*missing\.wav/, /layers\[3\]\.audio\[0\]\.startSec/, /layers\[4\]\.offsetX/, /layers\[4\]\.offsetY/, /layers\[4\]\.sway/]) {
     assert.match(result.stderr, pattern);
   }
 });

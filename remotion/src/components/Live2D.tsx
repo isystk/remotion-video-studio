@@ -7,7 +7,8 @@ import type { Live2DModel } from "pixi-live2d-display/cubism4";
 /**
  * Live2D（Cubism 3/4 の .moc3）モデルを描画する。
  * pixi-live2d-display と Live2D Cubism Core を使い、フレーム番号だけでパラメータを決める（同じフレームは毎回同じ絵になる）。
- * 表情（exp3）・口パク（音声の音量）・まばたきはこのコンポーネントで駆動し、呼吸と体の揺れはライブラリの自然な動きを使う。
+ * 表情（exp3）・口パク（音声の音量）・まばたきはこのコンポーネントで駆動する。
+ * 呼吸と体の揺れは sway が true のときだけライブラリの自然な動きを使う（既定は静止）。
  */
 export type Live2DAudioClip = { path: string; startSec: number };
 
@@ -23,7 +24,13 @@ export type Live2DProps = {
   /** 表示する高さ（px）。省略時は画面の高さの 8 割 */
   height?: number;
   align?: "left" | "center" | "right";
+  /** 左右の位置の微調整（px。正で右へ） */
+  offsetX?: number;
+  /** 上下の位置の微調整（px。正で下へ） */
+  offsetY?: number;
   flip?: boolean;
+  /** 呼吸・体の揺れを付ける（既定 false） */
+  sway?: boolean;
   /** 口パクに使う音声。1 本のファイル（audioStartSec で開始秒）か、行ごとの { path, startSec } の配列 */
   audio?: string | Live2DAudioClip[];
   /** audio が文字列のとき、その音声が動画全体で始まる秒 */
@@ -57,7 +64,7 @@ type Loaded = {
   fallbackExpr?: string;
 };
 
-type Layout = { height?: number; align: "left" | "center" | "right"; flip: boolean };
+type Layout = { height?: number; align: "left" | "center" | "right"; offsetX: number; offsetY: number; flip: boolean };
 
 const EXPR_FADE_SEC = 0.25;
 
@@ -220,22 +227,24 @@ const renderFrame = (loaded: Loaded, gFrame: number, fps: number, compWidth: num
   } else {
     loaded.model.scale.set(scale, scale);
   }
-  loaded.model.position.set(x, compHeight - displayHeight);
+  loaded.model.position.set(x + layout.offsetX, compHeight - displayHeight + layout.offsetY);
 
   // 自動更新に任せず、動画全体のフレームから決まる時刻で更新する（呼吸・体の揺れ・物理演算がここで進む）
   loaded.model.internalModel.update(1000 / fps, (gFrame * 1000) / fps);
   loaded.app.renderer.render(loaded.app.stage);
 };
 
-export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, height, align = "center", flip = false, audio, audioStartSec = 0 }) => {
+export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, height, align = "center", offsetX = 0, offsetY = 0, flip = false, sway = false, audio, audioStartSec = 0 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height: compHeight } = useVideoConfig();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loadedRef = useRef<Loaded | null>(null);
   const frameRef = useRef(frame);
   frameRef.current = frame;
-  const layoutRef = useRef<Layout>({ height, align, flip });
-  layoutRef.current = { height, align, flip };
+  const layoutRef = useRef<Layout>({ height, align, offsetX, offsetY, flip });
+  layoutRef.current = { height, align, offsetX, offsetY, flip };
+  const swayRef = useRef(sway);
+  swayRef.current = sway;
   const audioRef = useRef(audio);
   audioRef.current = audio;
   const audioStartSecRef = useRef(audioStartSec);
@@ -290,6 +299,10 @@ export const Live2D: React.FC<Live2DProps> = ({ model, startFrame, expr, exprs, 
           l2d.destroy();
           app.destroy(true, { children: true });
           return;
+        }
+        if (!swayRef.current) {
+          // 呼吸（頭と体の揺れ）を止める。breath が無いと updateNaturalMovements は何もしない
+          (l2d.internalModel as unknown as { breath: unknown }).breath = null;
         }
         app.stage.addChild(l2d);
 

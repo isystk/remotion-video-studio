@@ -103,6 +103,9 @@ function checkLive2D(layer, where) {
   if (layer.align !== undefined && !['left', 'center', 'right'].includes(layer.align)) {
     errors.push(`${where}.align は left / center / right のいずれかです: ${layer.align}`);
   }
+  if (layer.offsetX !== undefined && typeof layer.offsetX !== 'number') errors.push(`${where}.offsetX は数値（px）で指定してください`);
+  if (layer.offsetY !== undefined && typeof layer.offsetY !== 'number') errors.push(`${where}.offsetY は数値（px）で指定してください`);
+  if (layer.sway !== undefined && typeof layer.sway !== 'boolean') errors.push(`${where}.sway は true / false で指定してください`);
   if (typeof layer.audio === 'string') {
     checkPath(layer.audio, `${where}.audio`);
     if (layer.audioStartSec !== undefined && !(typeof layer.audioStartSec === 'number' && layer.audioStartSec >= 0)) {
