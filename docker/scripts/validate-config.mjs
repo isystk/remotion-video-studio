@@ -103,6 +103,24 @@ function checkLive2D(layer, where) {
   if (layer.align !== undefined && !['left', 'center', 'right'].includes(layer.align)) {
     errors.push(`${where}.align は left / center / right のいずれかです: ${layer.align}`);
   }
+  if (layer.offsetX !== undefined && typeof layer.offsetX !== 'number') errors.push(`${where}.offsetX は数値（px）で指定してください`);
+  if (layer.offsetY !== undefined && typeof layer.offsetY !== 'number') errors.push(`${where}.offsetY は数値（px）で指定してください`);
+  if (layer.sway !== undefined && typeof layer.sway !== 'boolean') errors.push(`${where}.sway は true / false で指定してください`);
+  if (layer.params !== undefined) {
+    if (typeof layer.params !== 'object' || layer.params === null || Array.isArray(layer.params)) {
+      errors.push(`${where}.params は { パラメータ名: 数値 } のオブジェクトで指定してください`);
+    } else {
+      for (const [id, value] of Object.entries(layer.params)) {
+        if (typeof value !== 'number' || !Number.isFinite(value)) errors.push(`${where}.params.${id} は数値で指定してください`);
+      }
+    }
+  }
+  for (const [move, where2] of list(layer.moves, `${where}.moves`)) {
+    if (!(typeof move.startSec === 'number' && move.startSec >= 0)) errors.push(`${where2}.startSec は 0 以上の数値で指定してください`);
+    if (move.offsetX !== undefined && typeof move.offsetX !== 'number') errors.push(`${where2}.offsetX は数値（px）で指定してください`);
+    if (move.offsetY !== undefined && typeof move.offsetY !== 'number') errors.push(`${where2}.offsetY は数値（px）で指定してください`);
+    if (move.height !== undefined && !positive(move.height)) errors.push(`${where2}.height は 0 より大きい数値で指定してください`);
+  }
   if (typeof layer.audio === 'string') {
     checkPath(layer.audio, `${where}.audio`);
     if (layer.audioStartSec !== undefined && !(typeof layer.audioStartSec === 'number' && layer.audioStartSec >= 0)) {

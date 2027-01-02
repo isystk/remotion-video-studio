@@ -35,12 +35,22 @@ type VideoLayer =
       expr?: string;
       /** 時刻ごとの表情の切り替え（動画全体の秒） */
       exprs?: Array<{ startSec: number; name: string }>;
+      /** モデルのパラメータを絶対値で上書きする（表情と重ねられる。口パク・まばたきは上書きの後に適用） */
+      params?: Record<string, number>;
       /** 表示する高さ（px）。省略時は画面の高さの 8 割 */
       height?: number;
       /** 置く位置。left / center / right（既定 center） */
       align?: 'left' | 'center' | 'right';
+      /** 左右の位置の微調整（px。正で右へ） */
+      offsetX?: number;
+      /** 上下の位置の微調整（px。正で下へ） */
+      offsetY?: number;
+      /** 位置と大きさのキーフレーム（動画全体の秒。省略した項目はその前の値を引き継ぐ） */
+      moves?: Array<{ startSec: number; offsetX?: number; offsetY?: number; height?: number }>;
       /** 左右反転する */
       flip?: boolean;
+      /** 呼吸・体の揺れを付ける（既定 false。静止のままにします） */
+      sway?: boolean;
       /** 口パクに使う音声（current/audio/…）。1 本のファイルか、行ごとの { path, startSec } の配列 */
       audio?: string | Array<{ path: string; startSec: number }>;
       /** audio が文字列のとき、音声が動画全体で始まる秒（audioTracks[].startSec と同じ） */
