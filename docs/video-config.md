@@ -70,6 +70,8 @@
 | `model` | live2d | `assets/live2d/<model>/<model>.model3.json` のフォルダ名（[Live2D キャラクター](#live2d-キャラクター)） |
 | `expr` / `exprs` | live2d | 既定の表情名、時刻ごとの表情の切り替え（`[{ startSec, name }]`） |
 | `height` / `align` / `flip` | live2d | 表示する高さ（px。既定は画面の高さの 8 割）・置く位置（`left` / `center` / `right`）・左右反転 |
+| `offsetX` / `offsetY` | live2d | 位置の微調整（px。正で右・下へ） |
+| `sway` | live2d | 呼吸と体の揺れを付ける（既定 `false` で静止。`true` で付く） |
 | `audio` / `audioStartSec` | live2d | 口パクに使う音声。1 本のファイル（`audioStartSec` が始まる秒）か、行ごとの `{ path, startSec }` の配列 |
 | `loop` | video | `true` で素材が区間より短いときに繰り返します。AI 生成クリップのように短い素材の延長に使います |
 
@@ -77,7 +79,7 @@
 
 #### Live2D キャラクター
 
-`type: "live2d"` のレイヤーで、Live2D モデル（Cubism 3/4 の `.moc3`）をキャラクターとして表示できます。表情・口パク（音声の音量から）・まばたき・呼吸と体の揺れが付きます。
+`type: "live2d"` のレイヤーで、Live2D モデル（Cubism 3/4 の `.moc3`）をキャラクターとして表示できます。表情・口パク（音声の音量から）・まばたきが付きます。呼吸と体の揺れは `sway: true` のときだけ付き、既定では体を静止させます。
 
 ```json
 {
@@ -103,6 +105,8 @@
 - `<モデル名>/<モデル名>.moc3`、`textures/`、`physics3.json`、`cdi3.json`、表情の `*.exp3.json`、モーションの `*.motion3.json`
 
 表情名は表情ファイルの名前から `.exp3.json` を除いたものです。`exprs` の時刻は動画全体の秒で、`startSec` から 0.25 秒かけて切り替わります。`expr` も `exprs` も省略すると無表情（モデルの既定）になります。
+
+キャラクターの位置は `align` と `height` で決まり、`offsetX` / `offsetY` で px 単位にずらせます（下端は画面の下端に合わせた位置が基準です）。ゆっくりした呼吸と体の揺れを付けたいときは `"sway": true` にします。
 
 `audio` を指定すると、その音声の音量に合わせて口（`ParamMouthOpenY`）が動きます。`make narrate` は台詞ごとに `narration_01.wav`・`narration_02.wav`… と音声を作るので、複数行を 1 人のキャラクターにしゃべらせるときは、`audioTracks[]` と同じ `startSec` を並べて配列で指定します。
 

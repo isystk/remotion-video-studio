@@ -39,8 +39,14 @@ type VideoLayer =
       height?: number;
       /** 置く位置。left / center / right（既定 center） */
       align?: 'left' | 'center' | 'right';
+      /** 左右の位置の微調整（px。正で右へ） */
+      offsetX?: number;
+      /** 上下の位置の微調整（px。正で下へ） */
+      offsetY?: number;
       /** 左右反転する */
       flip?: boolean;
+      /** 呼吸・体の揺れを付ける（既定 false。静止のままにします） */
+      sway?: boolean;
       /** 口パクに使う音声（current/audio/…）。1 本のファイルか、行ごとの { path, startSec } の配列 */
       audio?: string | Array<{ path: string; startSec: number }>;
       /** audio が文字列のとき、音声が動画全体で始まる秒（audioTracks[].startSec と同じ） */

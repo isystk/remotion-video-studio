@@ -25,7 +25,7 @@ JSON の設定ファイルと Docker だけで、動画を作るテンプレー�
 
 ```bash
 # テンプレートを展開します（展開先は、空か未作成のフォルダを指定します）
-npx -y @isystk/remotion-video-studio@2.0.1 init my-studio
+npx -y @isystk/remotion-video-studio@2.1.1 init my-studio
 cd my-studio
 
 # コンテナをビルドして起動します（初回はイメージの取得とビルドに数分かかります）
