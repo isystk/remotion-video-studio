@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Html5Audio, Html5Video, Img, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Canvas, useCanvas } from "../components/Canvas";
+import { Live2D } from "../components/Live2D";
 import { Subtitle } from "../components/Subtitle";
 import { scenes } from "../scenes";
 import type { VideoConfig, VideoLayer } from "../types/VideoConfig";
@@ -50,6 +51,26 @@ const DynamicVideo: React.FC<VideoConfig> = (config) => {
         <Sequence key={i} from={from} durationInFrames={duration}>
           <AbsoluteFill style={{ opacity: layer.opacity ?? 1 }}>
             <Scene {...layer.props} />
+          </AbsoluteFill>
+        </Sequence>
+      );
+    }
+
+    if (layer.type === "live2d") {
+      return (
+        <Sequence key={i} from={from} durationInFrames={duration}>
+          <AbsoluteFill style={{ opacity: layer.opacity ?? 1 }}>
+            <Live2D
+              model={layer.model}
+              startFrame={from}
+              expr={layer.expr}
+              exprs={layer.exprs}
+              height={layer.height}
+              align={layer.align}
+              flip={layer.flip}
+              audio={layer.audio}
+              audioStartSec={layer.audioStartSec}
+            />
           </AbsoluteFill>
         </Sequence>
       );

@@ -179,6 +179,7 @@ export default ({ name }: { name: string }) => (
 - **VOICEVOX**: 商用利用できますが、VOICEVOX を利用したことが分かる表記が必要です。音声ライブラリ（キャラクター）ごとの規約にも従います。[利用規約](https://voicevox.hiroshiba.jp/term/)
 - **BGM**: 配布サイトの規約に従います。たとえば DOVA-SYNDROME は音源ファイルの再配布を禁止しているため、BGM を公開リポジトリにコミットしないでください。
 - **AI 生成の映像**（Google Flow など）: 各サービスの規約に従います。
+- **Live2D**: モデルの描画に `pixi-live2d-display`（MIT ライセンス）と Live2D Cubism Core（Live2D 社のライブラリ）を使います。Cubism Core はこのリポジトリに含めていません。Live2D Cubism SDK の利用規約に同意のうえ、Live2D の公式サイトから取得して `assets/live2d/live2dcubismcore.min.js` に置いてください。Live2D モデル自体の利用条件（動画での利用を含む）は、モデルの配布元の規約に従います。
 - **価格・ニュースの表示**: データ提供元の利用規約と出典表記を確認してください。
 
 ## ライセンス
