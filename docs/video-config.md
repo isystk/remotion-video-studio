@@ -61,15 +61,59 @@
 
 | 項目 | 対象 | 説明 |
 |---|---|---|
-| `type` | 共通 | `"video"`・`"image"`・`"scene"` |
+| `type` | 共通 | `"video"`・`"image"`・`"scene"`・`"live2d"` |
 | `path` | video / image | 素材のパス |
 | `startSec` / `endSec` | 共通 | 表示する区間（秒） |
 | `opacity` | 共通 | 不透明度（0〜1、既定 1）。オーバーレイ映像は 0.25 前後が目安です |
 | `volume` | video | 映像の音量（既定 0。BGM とナレーションを別に扱うため通常は 0） |
 | `name` / `props` | scene | [独自シーン](#独自シーン)の名前と、渡す値 |
+| `model` | live2d | `assets/live2d/<model>/<model>.model3.json` のフォルダ名（[Live2D キャラクター](#live2d-キャラクター)） |
+| `expr` / `exprs` | live2d | 既定の表情名、時刻ごとの表情の切り替え（`[{ startSec, name }]`） |
+| `height` / `align` / `flip` | live2d | 表示する高さ（px。既定は画面の高さの 8 割）・置く位置（`left` / `center` / `right`）・左右反転 |
+| `audio` / `audioStartSec` | live2d | 口パクに使う音声。1 本のファイル（`audioStartSec` が始まる秒）か、行ごとの `{ path, startSec }` の配列 |
 | `loop` | video | `true` で素材が区間より短いときに繰り返します。AI 生成クリップのように短い素材の延長に使います |
 
 `image` は区間のあいだ、ゆっくりズームします（1.0 倍 → 1.08 倍）。
+
+#### Live2D キャラクター
+
+`type: "live2d"` のレイヤーで、Live2D モデル（Cubism 3/4 の `.moc3`）をキャラクターとして表示できます。表情・口パク（音声の音量から）・まばたき・呼吸と体の揺れが付きます。
+
+```json
+{
+  "type": "live2d",
+  "model": "sample",
+  "startSec": 2,
+  "endSec": 10,
+  "exprs": [
+    { "startSec": 2, "name": "smile" },
+    { "startSec": 6, "name": "surprised" }
+  ],
+  "height": 900,
+  "align": "right",
+  "audio": "current/audio/narration_01.wav",
+  "audioStartSec": 0
+}
+```
+
+モデルは `assets/live2d/<モデル名>/` に置きます（その動画だけで使う場合も同じ場所です）。必要なファイルは次のとおりです（詳細な作り方はグローバルの `live2d-remotion` スキルを参照）。
+
+- `live2dcubismcore.min.js`: Live2D Cubism Core（Live2D の公式サイトから取得し、`assets/live2d/` 直下に 1 つ置く。Live2D Cubism SDK の利用条件への同意が必要）
+- `<モデル名>/<モデル名>.model3.json`: モデル定義（`FileReferences.Expressions` に表情、`Motions` にモーションを書く）
+- `<モデル名>/<モデル名>.moc3`、`textures/`、`physics3.json`、`cdi3.json`、表情の `*.exp3.json`、モーションの `*.motion3.json`
+
+表情名は表情ファイルの名前から `.exp3.json` を除いたものです。`exprs` の時刻は動画全体の秒で、`startSec` から 0.25 秒かけて切り替わります。`expr` も `exprs` も省略すると無表情（モデルの既定）になります。
+
+`audio` を指定すると、その音声の音量に合わせて口（`ParamMouthOpenY`）が動きます。`make narrate` は台詞ごとに `narration_01.wav`・`narration_02.wav`… と音声を作るので、複数行を 1 人のキャラクターにしゃべらせるときは、`audioTracks[]` と同じ `startSec` を並べて配列で指定します。
+
+```json
+"audio": [
+  { "path": "current/audio/narration_01.wav", "startSec": 0 },
+  { "path": "current/audio/narration_02.wav", "startSec": 3.529 }
+]
+```
+
+音声が 1 本のときは `"audio": "current/audio/talk.wav"` と文字列で書き、`audioStartSec` にその音声が始まる秒（`audioTracks[].startSec` と同じ値）を指定します。
 
 ### `audioTracks[]`（ナレーションなどの音声）
 

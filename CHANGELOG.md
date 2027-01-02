@@ -1,5 +1,13 @@
 # 変更履歴
 
+## 2.1.0
+
+- `layers[]` に `type: "live2d"` を追加しました。Live2D モデル（Cubism 3/4 の `.moc3`）をキャラクターとして表示し、表情（`expr` / `exprs`）・口パク（`audio` の音量から。台詞ごとの複数音声は配列で指定）・まばたき・呼吸と体の揺れを付けます
+- 描画に `pixi-live2d-display` と `pixi.js`（6 系）を使います。Live2D Cubism Core（`live2dcubismcore.min.js`）は含めていません。Live2D の公式サイトから取得し、`assets/live2d/` に置いてください（利用規約への同意が必要です）
+- モデルは `assets/live2d/<モデル名>/` に置きます。`make copy-assets` が `remotion/public/current/live2d/` へ再帰コピーします
+- 設定の検査（`validate-config.mjs`）で、Live2D のモデル・実行ファイル・表情・音声の有無を確かめるようにしました
+- 独自シーンから直接使える `Live2D` コンポーネント（`remotion/src/components/Live2D.tsx`）を追加しました
+
 ## 2.0.1
 
 - サンプル `examples/sample` の字幕と、手順書・設定リファレンスの説明を、汎用の動画生成テンプレートと `make narrate` に合わせて直しました

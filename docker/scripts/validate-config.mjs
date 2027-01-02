@@ -71,6 +71,54 @@ function checkRange(item, where) {
 }
 
 const scenes = [...sceneNames(path.join(root, 'scenes')), ...sceneNames(path.join(workDir, 'scenes'))];
+const live2dRoot = path.join(root, 'assets/live2d');
+const live2dCore = path.join(live2dRoot, 'live2dcubismcore.min.js');
+
+function checkLive2D(layer, where) {
+  if (!fs.existsSync(live2dCore)) {
+    errors.push(`Live2D の実行ファイルがありません: ${path.relative(root, live2dCore)}（Live2D の公式サイトから取得して置いてください）`);
+  }
+  const model = layer.model;
+  if (typeof model !== 'string' || !model || model.includes('/') || model.includes('\\')) {
+    return errors.push(`${where}.model は assets/live2d/<フォルダ名> のフォルダ名だけで指定してください: ${model}`);
+  }
+  const dir = path.join(live2dRoot, model);
+  if (!fs.existsSync(path.join(dir, `${model}.model3.json`))) {
+    errors.push(`${where}.model のモデルがありません: ${model}（assets/live2d/${model}/${model}.model3.json）`);
+    return;
+  }
+  const checkExpr = (name, field) => {
+    if (typeof name !== 'string' || !name) return errors.push(`${field} がありません`);
+    if (name.includes('/') || name.includes('\\')) return errors.push(`${field} は表情名だけで指定してください: ${name}`);
+    if (!fs.existsSync(path.join(dir, `${name}.exp3.json`))) {
+      errors.push(`${field} の表情がありません: ${name}（assets/live2d/${model}/${name}.exp3.json）`);
+    }
+  };
+  if (layer.expr !== undefined) checkExpr(layer.expr, `${where}.expr`);
+  for (const [entry, where2] of list(layer.exprs, `${where}.exprs`)) {
+    if (!(typeof entry.startSec === 'number' && entry.startSec >= 0)) errors.push(`${where2}.startSec は 0 以上の数値で指定してください`);
+    checkExpr(entry.name, `${where2}.name`);
+  }
+  if (layer.height !== undefined && !positive(layer.height)) errors.push(`${where}.height は 0 より大きい数値で指定してください`);
+  if (layer.align !== undefined && !['left', 'center', 'right'].includes(layer.align)) {
+    errors.push(`${where}.align は left / center / right のいずれかです: ${layer.align}`);
+  }
+  if (typeof layer.audio === 'string') {
+    checkPath(layer.audio, `${where}.audio`);
+    if (layer.audioStartSec !== undefined && !(typeof layer.audioStartSec === 'number' && layer.audioStartSec >= 0)) {
+      errors.push(`${where}.audioStartSec は 0 以上の数値で指定してください`);
+    }
+  } else if (layer.audio !== undefined) {
+    // 行ごとの音声: [{ path, startSec }]
+    for (const [clip, where2] of list(layer.audio, `${where}.audio`)) {
+      checkPath(clip.path, `${where2}.path`);
+      if (!(typeof clip.startSec === 'number' && clip.startSec >= 0)) {
+        errors.push(`${where2}.startSec は 0 以上の数値で指定してください`);
+      }
+    }
+  }
+}
+
 for (const [layer, where] of list(config.layers, 'layers')) {
   checkRange(layer, where);
   if (layer.type === 'video' || layer.type === 'image') checkPath(layer.path, `${where}.path`);
@@ -78,7 +126,8 @@ for (const [layer, where] of list(config.layers, 'layers')) {
     if (!scenes.includes(layer.name)) {
       errors.push(`${where} の独自シーンがありません: ${layer.name}（scenes/ か ${path.relative(root, workDir)}/scenes/ に ${layer.name}.tsx を置いてください）`);
     }
-  } else errors.push(`${where}.type は video / image / scene のいずれかです: ${layer.type}`);
+  } else if (layer.type === 'live2d') checkLive2D(layer, where);
+  else errors.push(`${where}.type は video / image / scene / live2d のいずれかです: ${layer.type}`);
 }
 
 for (const [track, where] of list(config.audioTracks, 'audioTracks')) {

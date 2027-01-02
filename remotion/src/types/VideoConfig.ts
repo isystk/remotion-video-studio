@@ -23,6 +23,28 @@ type VideoLayer =
       endSec: number;
       opacity?: number;
       props?: Record<string, unknown>;
+    }
+  | {
+      type: 'live2d';
+      /** assets/live2d/<model>/<model>.model3.json のフォルダ名 */
+      model: string;
+      startSec: number;
+      endSec: number;
+      opacity?: number;
+      /** 既定の表情名（assets/live2d/<model>/<name>.exp3.json の <name>） */
+      expr?: string;
+      /** 時刻ごとの表情の切り替え（動画全体の秒） */
+      exprs?: Array<{ startSec: number; name: string }>;
+      /** 表示する高さ（px）。省略時は画面の高さの 8 割 */
+      height?: number;
+      /** 置く位置。left / center / right（既定 center） */
+      align?: 'left' | 'center' | 'right';
+      /** 左右反転する */
+      flip?: boolean;
+      /** 口パクに使う音声（current/audio/…）。1 本のファイルか、行ごとの { path, startSec } の配列 */
+      audio?: string | Array<{ path: string; startSec: number }>;
+      /** audio が文字列のとき、音声が動画全体で始まる秒（audioTracks[].startSec と同じ） */
+      audioStartSec?: number;
     };
 
 type AudioTrack = {
